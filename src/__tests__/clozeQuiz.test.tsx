@@ -37,7 +37,7 @@ describe("ClozeQuiz", () => {
     expect(screen.getByRole("status").textContent).toContain(item.prompt.replace("_____", item.answer));
   });
 
-  it("memajukan soal dengan fokus, menampilkan skor, dan mengulang item yang sama", () => {
+  it("memajukan soal dengan fokus, menampilkan skor, dan mengulang item yang sama", async () => {
     render(<ClozeQuiz module={quizModule} />);
     const items = createClozeItems(quizModule, quizModule.id);
     let correct = 0;
@@ -55,7 +55,9 @@ describe("ClozeQuiz", () => {
     });
 
     expect(screen.getByRole("status").textContent).toContain(`Skor: ${correct}/${items.length} benar`);
+    expect(document.activeElement).toBe(screen.getByRole("status"));
     fireEvent.click(screen.getByRole("button", { name: "Ulangi kuis" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Lengkapi kalimat berikut" })));
     expect(screen.getByText(`Soal 1 dari ${items.length}`)).not.toBeNull();
     expect(screen.getByRole("button", { name: "Jawab" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getAllByRole("radio").every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);

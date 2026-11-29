@@ -5,6 +5,7 @@ import { charIndexToTokenIndex, speak } from "@/lib/tts/speaker";
 import { buildWordTimings } from "@/lib/tts/timingFallback";
 import { getAvailability, selectVoice } from "@/lib/tts/voices";
 import type { SpeechStatus } from "@/types";
+import type { VoiceAvailability } from "@/lib/tts/voices";
 
 export interface SpeechCard {
   id: string;
@@ -24,7 +25,7 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
   const [activeCardIndex, setActiveCardIndex] = useState<number | null>(null);
   const [activeTokenIndex, setActiveTokenIndex] = useState<number | null>(null);
   const [mode, setMode] = useState<"boundary" | "timing">("boundary");
-  const [availability, setAvailability] = useState(() => getAvailability());
+  const [availability, setAvailability] = useState<VoiceAvailability>(() => getAvailability(true));
   const cardsRef = useRef(cards);
   const rateRef = useRef(rate);
   const generationRef = useRef(0);
@@ -139,7 +140,7 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
       },
       onBoundary: (charIndex) => {
         if (generation !== generationRef.current || statusRef.current !== "playing") return;
-        const index = charIndexToTokenIndex(card.tokens, charIndex);
+        const index = charIndexToTokenIndex(card.text, card.tokens, charIndex);
         if (index === null) return;
         if (fallbackTimerRef.current !== null) {
           window.clearTimeout(fallbackTimerRef.current);

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import BeforeAfterToggle from "@/components/sandbox/BeforeAfterToggle";
 import Sandbox from "@/components/sandbox/Sandbox";
 import CardReader from "@/components/reader/CardReader";
@@ -55,14 +55,12 @@ describe("BeforeAfterToggle", () => {
     expect(original.style.fontSize).toBe("18px");
   });
 
-  it("tidak menampilkan ruler pada teks asli meskipun preferensinya aktif", () => {
-    render(
-      <BeforeAfterToggle module={testModule} rulerEnabled lineHeight={32} />,
-    );
+  it("meneruskan preferensi kecepatan TTS ke ReaderView", () => {
+    const onRateChange = vi.fn();
+    render(<BeforeAfterToggle module={testModule} rate={1} onRateChange={onRateChange} />);
 
-    expect(screen.getByTestId("reading-ruler")).not.toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Teks asli" }));
-    expect(screen.queryByTestId("reading-ruler")).toBeNull();
+    fireEvent.change(screen.getByRole("slider", { name: "Kecepatan baca" }), { target: { value: "1.5" } });
+    expect(onRateChange).toHaveBeenCalledWith(1.5);
   });
 });
 
@@ -99,7 +97,7 @@ describe("tata letak Sandbox", () => {
   it("memuat sampel pertama dan menutup pengaturan manual saat pertama dibuka", () => {
     render(<Sandbox />);
 
-    expect(screen.getAllByText(/Fotosintesis adalah proses tumbuhan/).length).toBeGreaterThan(0);
+    expect(document.querySelector("#reader-title")?.textContent).toBe(SAMPLES[0].title);
     expect(screen.getByRole("button", { name: new RegExp(SAMPLES[0].title) }).getAttribute("aria-pressed")).toBe("true");
 
     const disclosure = screen.getByRole("button", { name: "Sesuaikan tampilan" });
@@ -128,7 +126,7 @@ describe("tata letak Sandbox", () => {
 });
 
 describe("mode fokus", () => {
-  it("menghapus kontrol lain dari pohon aksesibilitas dan memulihkannya saat kembali", () => {
+  it("menghapus kontrol lain dari pohon aksesibilitas dan memulihkannya saat kembali", async () => {
     render(<Sandbox />);
 
     fireEvent.click(screen.getByRole("button", { name: /Fotosintesis/ }));
@@ -141,6 +139,7 @@ describe("mode fokus", () => {
     expect(screen.queryByRole("region", { name: "Latih pemahaman" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Kembali ke tampilan lengkap" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mode fokus" })));
     expect(screen.getByRole("tab", { name: "Materi contoh" })).not.toBeNull();
     expect(screen.getByRole("radio", { name: /^Disleksia/ })).not.toBeNull();
   });

@@ -9,9 +9,11 @@ interface BeforeAfterToggleProps {
   module: Module;
   rulerEnabled?: boolean;
   lineHeight?: number;
+  rate?: number;
+  onRateChange?: (rate: number) => void;
 }
 
-export default function BeforeAfterToggle({ module, rulerEnabled = false, lineHeight = 28.8 }: BeforeAfterToggleProps) {
+export default function BeforeAfterToggle({ module, rulerEnabled = false, lineHeight = 28.8, rate = 1, onRateChange = () => undefined }: BeforeAfterToggleProps) {
   const [view, setView] = useState<"original" | "adaptive">("adaptive");
 
   return (
@@ -51,10 +53,10 @@ export default function BeforeAfterToggle({ module, rulerEnabled = false, lineHe
         </article>
       ) : rulerEnabled ? (
         <ReadingRuler lineHeight={lineHeight}>
-          <ReaderView module={module} />
+          <ReaderView module={module} rate={rate} onRateChange={onRateChange} />
         </ReadingRuler>
       ) : (
-        <ReaderView module={module} />
+        <ReaderView module={module} rate={rate} onRateChange={onRateChange} />
       )}
     </div>
   );

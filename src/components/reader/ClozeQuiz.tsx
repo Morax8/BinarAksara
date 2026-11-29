@@ -18,10 +18,12 @@ export default function ClozeQuiz({ module }: ClozeQuizProps) {
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const resultRef = useRef<HTMLParagraphElement>(null);
   const item = items[index];
 
   useEffect(() => {
-    if (index > 0 && !finished) headingRef.current?.focus();
+    if (finished) resultRef.current?.focus();
+    else if (index > 0) headingRef.current?.focus();
   }, [index, finished]);
 
   function reset(round = 0) {
@@ -31,6 +33,7 @@ export default function ClozeQuiz({ module }: ClozeQuizProps) {
     setAnswered(false);
     setScore(0);
     setFinished(false);
+    window.setTimeout(() => headingRef.current?.focus(), 0);
   }
 
   function nextQuestion() {
@@ -49,7 +52,7 @@ export default function ClozeQuiz({ module }: ClozeQuizProps) {
         <p className="mt-3 text-[var(--ba-muted)]">Materi ini belum memiliki cukup kandidat untuk membuat latihan rumpang dengan empat pilihan yang layak.</p>
       ) : finished ? (
         <div className="mt-4">
-          <p role="status" className="font-semibold">Kuis selesai. Skor: {score}/{items.length} benar.</p>
+          <p ref={resultRef} tabIndex={-1} role="status" className="font-semibold">Kuis selesai. Skor: {score}/{items.length} benar.</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={() => reset()} className="min-h-11 rounded-lg border-2 border-[var(--ba-border-ui)] px-4 py-2 font-bold">Ulangi kuis</button>
             <button type="button" onClick={() => reset(shuffleRound + 1)} className="min-h-11 rounded-lg border-2 border-[var(--ba-border-ui)] px-4 py-2 font-bold">Acak ulang</button>

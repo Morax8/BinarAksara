@@ -1,179 +1,115 @@
 # Pengujian BinarAksara
 
-Dokumen ini mencatat pengujian manual, aksesibilitas, dan tindak lanjut bug.
-Bagian yang belum dijalankan tetap ditulis **belum diuji**; tidak ada klaim pengujian
-yang belum dilakukan.
+Dokumen ini membedakan automated test, verifikasi browser DOM, dan pemeriksaan manual pengguna. Bagian yang belum dilakukan tetap ditulis **belum diuji**.
 
-## Ringkasan status
+## Audit final — 29 November 2026
 
-| Tanggal | Lingkup | Hasil |
-| --- | --- | --- |
-| 25 November 2026 | Theme engine (commit `e74319e`, kini `fca79bb`) | Lolos gate otomatis dan verifikasi browser di bawah |
-| 27 November 2026 | Reader interaktif (sebelum commit) | 38 test lolos; alur browser lolos, lihat bagian reader |
-| 25 November 2026 | axe, screen reader, Firefox/Safari, perangkat fisik | Belum diuji |
+Lingkungan: Windows, Chrome **158.0.8127.38**, Playwright **1.65.1** sementara melalui npx, axe-core **4.14.1**, dan static export `out/` melalui HTTP. Tidak ada dependency aplikasi yang ditambahkan.
 
-## Gate otomatis — 25 November 2026
+### Quality gate
 
-Dijalankan ulang oleh auditor pada commit `e74319e`:
-
-| Perintah | Hasil |
+| Perintah | Hasil aktual |
 | --- | --- |
-| `npm run test:run` | 13 passed, 5 todo |
-| `npm run typecheck` | Lolos, tanpa error |
-| `npm run lint` | Lolos, tanpa error |
-| `npm run build` | Sukses; rute `/` dan `/tentang` tergenerate sebagai konten statis |
+| `npm run test:run` | 19 file passed, 1 skipped; **83 passed, 1 todo** |
+| `npm run typecheck` | `next typegen` berhasil membuat route types; `tsc --noEmit` tanpa error |
+| `npm run lint` | Tanpa error |
+| `npm run build` | Sukses; `/`, `/tentang`, dan `/_not-found` diprarender statis |
+| `npm audit` | `found 0 vulnerabilities` |
 
-## Verifikasi browser — 25 November 2026
+`out/index.html`, `out/tentang.html`, `out/404.html`, payload Next, CSS dengan `@media print`, dan tiga font lokal tersedia. Ukuran output sekitar **1,2 MB**; media font sekitar **300 KB** pada disk (Atkinson regular/bold masing-masing sekitar 56 KB, Lexend sekitar 172 KB). Tidak ditemukan aset besar yang perlu dioptimasi untuk tahap ini.
 
-Lingkungan: Windows, browser berbasis Chromium, hasil static export `out/` yang
-disajikan sebagai situs statis. Pemeriksaan dilakukan dengan membaca computed style,
-DOM, localStorage, dan daftar request jaringan; bukan hanya melihat tangkapan layar.
+### Automated/component test
 
-| Pemeriksaan | Hasil terukur | Status |
+Suite Vitest/jsdom mencakup NLP, generator kuis dan invariant opsi, sanitasi storage, lifecycle TTS dengan mock, reader, ruler, fokus, print DOM, dan halaman Tentang. Regression test ditambahkan untuk:
+
+- judul sampel diteruskan ke modul;
+- rate TTS pada mode teks utuh;
+- fokus setelah keluar mode fokus;
+- pemetaan boundary pada whitespace asli;
+- fokus hasil dan pengulangan kuis.
+
+Assertion regresi utama gagal pada source sebelum perbaikan dan lulus setelah perbaikan. Mock TTS memverifikasi pemanggilan API/timer, **bukan suara atau kualitas audio**.
+
+### Browser DOM pada static build
+
+| Lingkup | Hasil | Batas |
 | --- | --- | --- |
-| Profil Low Vision diterapkan | `data-profile="lowVision"`; latar `rgb(9, 13, 22)` (`#090D16`); teks putih | Lolos |
-| Tipografi Low Vision | 26.1px (= 18 × 1.45), line-height 46.98px, letter-spacing 0.261px, word-spacing 1.044px | Lolos |
-| Persistensi setelah reload | Profil tetap `lowVision`, radio tetap terpilih, ukuran teks tetap 26.1px | Lolos |
-| Slider ukuran teks | Berubah ke 28.8px dan nilai `1.6` tersimpan di localStorage | Lolos |
-| Status "(disesuaikan)" | Muncul setelah slider digeser | Lolos |
-| Tombol kembalikan preset | Nilai tipografi kembali ke preset dan label "(disesuaikan)" hilang | Lolos |
-| Panel mobile 390px | `display: none`, `aria-expanded=false`; menjadi `true` setelah tombol dibuka | Lolos |
-| Urutan mobile | Bacaan muncul sebelum panel pengaturan (reader y=209; tombol panel jauh di bawahnya) | Lolos |
-| Request jaringan eksternal | 0 request di luar origin; tidak ada CDN/font eksternal | Lolos |
-| Overlay error/hydration | Tidak ditemukan | Lolos |
-| Navigasi keyboard lengkap dan skip link | Belum diuji menyeluruh; radio native dan atribut ARIA sudah diperiksa di kode | Sebagian |
-| Kontras warna | Token diukur dengan rumus WCAG, lihat `docs/design/tokens.md`; audit axe belum dijalankan | Sebagian |
+| First load | Fotosintesis tampil dengan judul yang benar; error hydration React #418 diperbaiki dan tidak muncul kembali | Server preview masih mencatat 404 prefetch RSC `/tentang` |
+| Empat profil | Reader berubah; satu deskripsi aktif; `✓ Dipilih`; arrow native bekerja | Tidak diuji dengan screen reader |
+| Reader | Teks asli/adaptif, mode kartu, batas navigasi, heading focus, masuk/keluar mode fokus berfungsi | Pemeriksaan visual menyeluruh belum dilakukan pengguna |
+| Ruler | Pointer mengubah posisi; tombol naik/turun satu line-height; tinggi 1–3; `pointer-events:none`; nonaktif pada teks asli | Touch fisik belum diuji |
+| Materi | Teks pendek, kosong, singkatan/angka, dan sekitar 90 kalimat diproses; ganti materi mereset reader/kuis/TTS | Materi sangat besar di luar skenario wajar belum diuji |
+| TTS | Mock pada static page memverifikasi play/pause/resume/stop, rate 1,5×, cancel saat ganti mode/kartu/unmount | **Tidak ada klaim mendengar audio**; voice/browser nyata belum diuji |
+| Kuis | Pilih, feedback, next, skor, retry, reset, fokus, empty state; invariant generator di unit test | Acak ulang deterministik diuji unit/DOM; kualitas pedagogis belum diuji pengguna |
+| Print | Semua 3 kartu Fotosintesis ada; app disembunyikan; Low Vision menjadi putih/#111; tidak ada kontrol/highlight | Hanya emulasi `media=print`, bukan PDF fisik/pagination aktual |
+| Font/storage | Atkinson dan profil/rate bertahan setelah reload; JSON rusak, tipe/rentang salah jatuh ke fallback | Storage diblokir diuji unit |
+| Privasi/jaringan | Hanya `binaraksara:preferences:v1`; materi/jawaban/skor tidak disimpan; 0 resource aplikasi eksternal | Tidak menyimpulkan voice TTS offline dari resource timing |
+| Navigasi | Klik Tentang dan kembali berfungsi; direct static HTML tersedia | Production Vercel belum diverifikasi setelah perubahan |
 
-## Verifikasi reader interaktif — 27 November 2026
+### Aksesibilitas, keyboard, dan responsive
 
-Lingkungan sama: static export pada Chromium, interaksi nyata dengan jeda render.
-Materi uji: sampel Kompleksitas Waktu (9 kartu) dan teks tempel pengguna.
+- **axe-core 4.14.1**, ruleset `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`: **0 violation** untuk Standar, Disleksia, ADHD, Low Vision pada `/`, serta `/tentang`. Tidak ada node violation yang dilaporkan. Hasil otomatis ini bukan sertifikasi atau bukti kepatuhan WCAG penuh.
+- Skip link menjadi fokus pertama dan menuju `#konten-utama`; tab input mendukung panah; radiogroup native, reader, ruler, TTS, kuis, disclosure, slider/select, dan print dapat dicapai melalui kontrol native. Tidak ditemukan keyboard trap pada alur automation.
+- Tombol/link/select memiliki tinggi minimum 44 px. Radio visual 20×20 px berada dalam label yang dapat diklik dengan tinggi minimum 44 px. Label teks nonkontrol tidak dihitung sebagai target terpisah.
+- Viewport **320 px dan 390 px** tidak menunjukkan horizontal page overflow. Emulasi zoom CSS **200%** pada desktop juga tidak menambah overflow setelah pengaturan dibuka.
+- `prefers-reduced-motion: reduce`: tidak ada animasi aktif pada halaman yang diperiksa; CSS memuat aturan reduced motion.
+- Heading, landmark, fieldset/legend, label, status, tanda aktif nonwarna, dan fokus diperiksa melalui DOM/ARIA/computed style.
 
-| Pemeriksaan | Hasil terukur | Status |
-| --- | --- | --- |
-| Pemilihan sampel | Reader menampilkan isi hasil pipeline; meter menampilkan before 64 · sedang | Lolos |
-| Navigasi kartu | "Kartu 2 dari 9" menjadi "Kartu 3 dari 9"; Sebelumnya nonaktif di kartu pertama | Lolos |
-| Fokus setelah pindah kartu | Fokus berpindah ke heading "Bagian 3" | Lolos |
-| Isolasi mode fokus | Header, input panel, dan pengaturan tidak ada di DOM; fokus ke tombol kembali | Lolos |
-| Keluar mode fokus | Panel kembali dan fokus kembali ke tombol "Mode fokus" | Lolos |
-| Teks asli pada profil Low Vision | Tetap 18px, teks `rgb(15, 23, 42)` pada kartu putih, ruler tidak tampil | Lolos |
-| Ruler dengan tombol | Tombol turun menggeser 46.98px (satu line-height); pointer-events `none` | Lolos |
-| Tinggi ruler | 1 baris 50.98px; 3 baris 144.94px (= 3 × 46.98 + 4) | Lolos |
-| Privasi teks tempel | Materi diterapkan ke reader; tidak tersimpan di localStorage; satu-satunya key adalah preferensi | Lolos |
-| Request eksternal | 0 | Lolos |
+### Issue yang diperbaiki
 
-## Verifikasi tata letak profil — 27 November 2026
+| ID | Severity | Reproduksi singkat | Perbaikan |
+| --- | --- | --- | --- |
+| R-01 | High | Judul semua sampel menjadi “Materi Belajar” | Teruskan judul source melalui `useModule` |
+| R-02 | High | Slider rate pada teks utuh kembali ke 1× dan tidak tersimpan | Teruskan `rate`/`onRateChange` melalui `BeforeAfterToggle` |
+| R-03 | High | Keluar mode fokus membuat fokus jatuh ke body | Fokuskan tombol pemicu setelah render |
+| R-04 | High | Boundary TTS dapat melompat setelah newline/spasi | Cari posisi token pada teks sumber |
+| R-05 | High | Fokus hilang saat kuis selesai/diulang | Fokuskan status hasil dan heading soal |
+| R-06 | High | React #418 akibat status voice server/client berbeda | State awal TTS konsisten; voice diperbarui setelah mount |
 
-| Pemeriksaan | Hasil terukur | Status |
-| --- | --- | --- |
-| Sampel default | Fotosintesis langsung tampil saat pertama buka | Lolos |
-| Pengaturan manual | `aria-expanded=false`, panel tidak ada di DOM saat tertutup (desktop dan mobile) | Lolos |
-| Desktop 1280px | Profil di y=189; input kiri x=89 dan pratinjau kanan x=590 pada y yang sama | Lolos |
-| Efek satu klik | Klik Low Vision mengubah reader 18px → 26.1px dengan pratinjau tetap terlihat | Lolos |
-| Deskripsi profil | Hanya satu deskripsi profil aktif; "✓ Dipilih" dipertahankan | Lolos |
-| Mobile 390px | Profil 2x2 (dua baris y=257/313) → pratinjau → materi → pengaturan | Lolos |
-| Regresi mode fokus | Profil, input, dan pengaturan hilang dari DOM | Lolos |
+### Backlog dan hal yang sengaja tidak diubah
 
-## Verifikasi TTS hybrid — 27 November 2026
+| Item | Status/alasan |
+| --- | --- |
+| FOUC tema gelap saat reload | Backlog; perbaikan prepaint berisiko hydration dan bukan blocker fungsi yang tersisa |
+| 404 prefetch RSC pada static server generik | Navigasi HTML bekerja; tidak mengubah Next config. Perlu verifikasi pada Vercel aktual |
+| Bionic reading dan syllabification | Belum diimplementasikan; tidak ditambahkan pada release audit |
+| Materi sangat besar/optimasi mikro | Di luar skenario demo wajar; tidak ada kebutuhan optimasi yang terbukti |
+| Aset SVG bawaan kecil | Tidak berdampak material pada ukuran/demo; tidak dihapus |
+| Kualitas soal untuk materi arbitrer | Heuristik keyword; perlu tinjauan pengguna, bukan klaim pemahaman semantik |
 
-Gate: **57 passed, 2 todo**, typecheck/lint/build hijau. Tiga regresi diuji dengan
-`speechSynthesis` mock agar jalur timing dan pemanggilan API dapat diverifikasi tanpa
-mengandalkan voice yang tersedia di mesin audit.
+## Verifikasi independen orchestrator — 29 November 2026
 
-| Pemeriksaan | Hasil terukur | Status |
-| --- | --- | --- |
-| Pause sebelum fallback 1200ms | Mode tetap boundary saat paused; fallback aktif setelah resume | Lolos |
-| Resume setelah pause dini | `speak()` tetap 1 kali; tidak ada `cancel()` tambahan dari resume | Lolos |
-| Pause/resume saat timing aktif | Kata aktif tetap sama selama pause; mode kembali timing; `speak()` tetap 1 kali | Lolos |
-| Stop/reset | Timer, utterance, dan highlight dibersihkan | Lolos |
-| Ketersediaan voice | Chromium audit hanya memiliki voice en-US; UI menyatakan voice Indonesia tidak ditemukan | Lolos, jujur |
-| Error speech browser | Error ditampilkan sebagai error dan bukan pemutaran sukses | Lolos |
-| Aksesibilitas highlight | Tidak ada aria-live per kata; status kontrol tetap dapat dibaca | Lolos |
+Perubahan final diperiksa ulang dari working tree agent. Gate berjalan hijau: **83 passed,
+1 todo**, `next typegen && tsc --noEmit`, ESLint, static build, dan `npm audit --omit=dev`
+dengan 0 vulnerability. Tidak ada perubahan dependency, lockfile, next.config, atau Vitest
+config; `git diff --check` bersih.
 
-**Batas verifikasi:** kualitas audio, voice `id-ID`, dan sinkronisasi boundary pada browser
-dengan voice sungguhan belum diverifikasi secara auditori. Wajib diuji manual di Chrome/Edge
-pada laptop demo; jangan menyebut TTS sudah teruji pada semua browser.
+Browser static lokal mengonfirmasi judul sampel benar, slider rate Teks utuh mengubah nilai
+dan localStorage menjadi 1,5×, fokus kembali ke tombol Mode fokus, hasil kuis menerima fokus,
+Ulangi kuis memfokuskan heading soal, dan hanya key preferensi yang tersimpan. Tidak ada
+hydration error overlay. Output `index.html`, `tentang.html`, dan `404.html` tersedia.
 
-## Verifikasi kuis rumpang — 27 November 2026
+Hasil axe pada tabel di atas merupakan hasil automation agent dengan cakupan yang disebutkan;
+orchestrator tidak mengulang axe pada pass ini dan tidak mengubahnya menjadi klaim WCAG penuh.
 
-Gate: **77 passed, 1 todo**, typecheck/lint/build hijau. Generator diaudit terpisah dari
-test implementasi dengan mengekspor seluruh soal ketiga sampel secara sementara; file probe
-dihapus setelah pemeriksaan.
+## Verifikasi manual pengguna — belum diuji
 
-| Pemeriksaan | Hasil terukur | Status |
-| --- | --- | --- |
-| Jumlah soal | Fotosintesis 3/3 kartu; Aksesibilitas IMK 3/3; Kompleksitas Waktu 9/9 | Lolos |
-| Sumber jawaban | Seluruh jawaban merupakan keyword kartu dan muncul pada kalimat sumber | Lolos |
-| Opsi | 4 opsi unik; pengecoh dari pool keyword; kelas leksikal, substring, stopword, dan kebocoran prompt difilter | Lolos |
-| Determinisme | Modul+seed sama menghasilkan item identik tanpa mengubah Module | Lolos |
-| Alur UI | Pilih, feedback benar/salah, soal berikutnya, skor, ulangi, dan acak ulang berfungsi | Lolos |
-| Fokus dan reset | Fokus pindah ke soal berikutnya; ganti materi kembali ke Soal 1 | Lolos |
-| Mode fokus dan privasi | Kuis hilang saat mode fokus; hanya key preferensi yang ada di localStorage | Lolos |
+- [ ] Dengarkan TTS dengan voice `id-ID`, jeda/lanjut, rate, dan kualitas highlight pada Chrome/Edge laptop demo.
+- [ ] Buka dialog Cetak/Simpan PDF dan periksa pagination serta semua profil.
+- [ ] Navigasi lengkap dengan screen reader; Firefox dan Safari.
+- [ ] Perangkat fisik Android/iOS, touch ruler, zoom browser aktual, dan tampilan visual seluruh profil.
+- [ ] Setelah commit/push: cek production `https://binar-aksara.vercel.app`, direct `/tentang`, kembali ke `/`, console/prefetch, font lokal, storage, dan alur inti.
+- [ ] Uji pengguna dan evaluasi dampak belum dilakukan; jangan membuat klaim efektivitas/diagnosis.
 
-**Batas:** pemilihan konsep dan pengecoh merupakan heuristik keyword, bukan pemahaman
-semantik. Kualitas soal untuk materi arbitrer tetap perlu ditinjau pengguna; kartu tanpa
-empat opsi layak sengaja dilewati.
+## Matriks browser/perangkat
 
-## Verifikasi print, Tentang, dan font lokal — 27 November 2026
-
-Gate: **83 passed, 1 todo**, typecheck/lint/build hijau. `out/tentang.html` tergenerate dan
-route statis `/tentang` merespons 200 pada preview lokal.
-
-| Pemeriksaan | Hasil terukur | Status |
-| --- | --- | --- |
-| Print Low Vision + Atkinson | App screen `display:none`; print `display:block`; background putih; teks `rgb(17,17,17)` | Lolos |
-| Preferensi cetak | Atkinson tetap aktif; font 23.2px, line-height 41.76px untuk skala Low Vision | Lolos |
-| Isi cetak | 3/3 kartu Fotosintesis; tidak ada button/input/link/select di PrintLayout | Lolos |
-| Accessibility tree normal | PrintLayout `display:none` pada screen | Lolos |
-| Halaman Tentang | 10 seksi, metadata tepat, dua link kembali, navigasi statis berfungsi | Lolos |
-| Mobile Tentang | Viewport/scroll width sama-sama 390px; tidak ada horizontal overflow | Lolos |
-| Font dan lisensi | Lexend variable + Atkinson regular/bold tersimpan lokal; kedua OFL tersedia | Lolos |
-| Resource pihak ketiga | 0 request resource eksternal; tidak ada Google Fonts/CDN pada output | Lolos |
-| Klaim privasi TTS | Voice lokal/online dan kemungkinan pengiriman oleh browser dijelaskan tanpa overclaim | Lolos |
-
-**Batas:** audit memakai emulasi `media=print` dan computed style, bukan pemeriksaan visual
-PDF fisik. Dialog Cetak/Simpan PDF tetap perlu dicek manual pada browser demo.
-
-## Matriks perangkat dan browser
-
-| Perangkat | Sistem operasi | Browser | Status | Catatan |
-| --- | --- | --- | --- | --- |
-| Desktop (emulasi/browser automation) | Windows | Chromium | Sudah diuji | Verifikasi 25 November 2026 di atas |
-| Desktop | Windows | Edge | Belum diuji | Target penting untuk TTS `id-ID` |
-| Desktop | Belum diuji | Firefox | Belum diuji | Perlu cek fallback TTS |
-| Mobile 390px (emulasi) | Windows/Chromium | Chromium | Sudah diuji | Panel collapsed dan urutan baca lolos |
-| Mobile fisik | Android | Chrome | Belum diuji | Target pengujian berikutnya |
-| Mobile fisik | iOS | Safari | Belum diuji | Jika perangkat tersedia |
-
-## Checklist manual
-
-- [ ] Belum diuji menyeluruh: navigasi keyboard dan skip link.
-- [ ] Belum diuji: input materi dan pemilihan contoh.
-- [x] Sudah diuji: preset profil, pengaturan manual, reset preset, persistensi lokal (25 November 2026).
-- [ ] Belum diuji: tampilan reader dan reading ruler.
-- [ ] Belum diuji: kontrol text-to-speech dan fallback.
-- [ ] Belum diuji: ekspor dan tampilan cetak.
-- [x] Sudah diuji: penyimpanan preferensi lokal, termasuk data rusak dan storage diblokir (unit test).
-
-## Hasil axe per profil
-
-| Profil | Halaman | Pelanggaran | Status | Bukti |
-| --- | --- | --- | --- | --- |
-| Standar | `/` | Belum diuji | Belum diuji | `docs/testing/` |
-| Disleksia | `/` | Belum diuji | Belum diuji | `docs/testing/` |
-| ADHD | `/` | Belum diuji | Belum diuji | `docs/testing/` |
-| Low vision | `/` | Belum diuji | Belum diuji | `docs/testing/` |
-
-## Bug, risiko, dan tindak lanjut
-
-| ID | Temuan | Bukti/reproduksi | Rencana perbaikan | Status |
-| --- | --- | --- | --- | --- |
-| B-01 | Preferensi gelap diterapkan setelah effect, sehingga ada kedipan tema terang singkat saat reload | Terlihat dari urutan penerapan `data-profile` di `usePreferences` | Terapkan profil awal sebelum paint tanpa menyebabkan hydration mismatch | Backlog |
-| B-02 | Belum ada test interaksi komponen untuk slider dan radiogroup | Hanya test unit storage/preset yang tersedia | Tambahkan test interaksi atau prosedur manual terdokumentasi | Backlog |
-| B-03 | Audit axe per profil belum dijalankan | Belum ada laporan di `docs/testing/` | Jalankan pada 4 profil dan state utama | Backlog |
-
-## Uji pengguna
-
-Belum ada uji pengguna. Jika dilakukan, catat jumlah dan karakteristik partisipan
-secara jujur, tugas yang diberikan, temuan, serta perbaikan yang benar-benar
-dilakukan. Dilarang menulis klaim penggunaan resmi oleh institusi tanpa bukti.
+| Lingkungan | Status |
+| --- | --- |
+| Chrome 158 di Windows, static build + automation DOM | Sudah diuji sesuai cakupan di atas |
+| Edge desktop | Belum diuji; penting untuk TTS voice nyata |
+| Firefox | Belum diuji |
+| Safari | Belum diuji |
+| Viewport 320/390/640 dan zoom 200% melalui Chrome | Sudah diuji secara emulasi |
+| Perangkat fisik Android/iOS | Belum diuji |
+| Screen reader | Belum diuji |
+| Production Vercel terbaru | Belum diuji pada tahap ini |

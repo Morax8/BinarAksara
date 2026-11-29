@@ -1,91 +1,72 @@
 # BinarAksara
 
-BinarAksara adalah pendamping belajar adaptif 100% client-side untuk pelajar dan mahasiswa dengan disleksia, ADHD, dan low vision, serta dosen atau pendamping yang memiliki materi teks standar. Aplikasi ini mengubah teks materi menjadi kartu belajar yang dapat disesuaikan tanpa mengirim materi ke server.
-
-## Latar belakang
-
-Materi berbasis teks sering belum sesuai dengan kebutuhan membaca dan pemrosesan informasi setiap pelajar. BinarAksara membantu pengajar menyediakan bahan yang sama dalam potongan yang lebih teratur, sementara pelajar dapat memilih tampilan yang nyaman bagi dirinya.
-
-## Tujuan
-
-- Menyediakan tampilan bacaan yang dapat disesuaikan dengan profil pengguna.
-- Memecah materi menjadi bentuk belajar yang lebih mudah diikuti.
-- Mendukung pengalaman multisensori melalui teks dan text-to-speech.
-- Menjaga data tetap berada di perangkat pengguna, tanpa backend atau database.
+BinarAksara adalah pendamping belajar adaptif berbasis browser untuk menyajikan materi teks dalam tampilan yang dapat disesuaikan. Aplikasi ini berjalan sepenuhnya di sisi klien, tanpa backend, database, login, atau pretrained AI.
 
 ## Fitur
 
 | Fitur | Status |
 | --- | --- |
-| Preset profil standar, disleksia, ADHD, dan low vision | Selesai |
-| Pengaturan tipografi, font Sistem/Lexend/Atkinson Hyperlegible, dan preferensi lokal | Selesai |
-| Pemilihan materi contoh dan tempel teks dalam memori | Selesai |
-| Teks utuh adaptif dan perbandingan dengan teks asli | Selesai |
-| Kartu satu per layar, navigasi, dan mode fokus | Selesai |
-| Reading ruler dengan pointer, keyboard, dan tinggi 1–3 baris | Selesai |
-| Pemecahan kalimat berbasis aturan | Selesai |
-| Kartu belajar, token, dan ekstraksi kata kunci TF | Selesai |
-| Pemenggal suku kata | Rencana; `syllables` masih kosong |
-| Latihan rumpang | Selesai; rule-based, empat opsi tersaring, dan deterministik |
-| Text-to-speech | Selesai; memakai Web Speech API browser, highlight kata, dan preferensi kecepatan |
-| Estimasi beban teks heuristik | Selesai; bukan pengukuran medis/klinis |
-| Modul dengan skor sebelum/sesudah berbobot jumlah kata | Selesai |
-| Cetak / Simpan PDF seluruh materi adaptif | Selesai; memakai dialog browser dan preferensi aktif |
+| Profil Standar, Disleksia, ADHD, dan Low Vision | Tersedia; satu klik mengubah tema dan tipografi |
+| Font Sistem, Lexend, dan Atkinson Hyperlegible serta pengaturan tipografi | Tersedia; hanya preferensi yang disimpan lokal |
+| Tiga materi contoh dan tempel teks sendiri | Tersedia; materi diproses di memori |
+| Teks utuh adaptif, teks asli, kartu, dan mode fokus | Tersedia |
+| Reading ruler dengan pointer, tombol naik/turun, dan tinggi 1–3 baris | Tersedia |
+| Pipeline kalimat, kartu, token, kata kunci TF, dan estimasi beban heuristik | Tersedia; deterministik, bukan pengukuran medis/klinis |
+| Latihan rumpang empat opsi, skor sesi, ulangi, dan acak ulang | Tersedia; kartu tanpa opsi layak dilewati |
+| Text-to-speech Web Speech API, highlight kata, dan kecepatan | Tersedia; dukungan bergantung browser/OS |
+| Cetak/Simpan PDF seluruh materi adaptif | Tersedia melalui dialog browser |
+| Pemenggal suku kata dan bionic reading | Belum diimplementasikan; flag internal tidak diaktifkan |
 
-Font Lexend dan Atkinson Hyperlegible disimpan di dalam repo dan dimuat dengan `next/font/local`; keduanya berlisensi SIL Open Font License 1.1. Sumber, lisensi, dan ukuran berkas dicatat di `src/app/fonts/SOURCES.md`. Pilihan font divalidasi melalui allowlist dan diterapkan pada reader serta cetakan. Font tidak dimuat dari CDN pada runtime.
+Pemrosesan teks menggunakan aturan lokal: singkatan akademik dan angka umum dipertahankan, kartu memuat 1–3 kalimat dengan batas sekitar 420 karakter, dan kata kunci diurutkan secara deterministik. Skor “sesudah” adalah rata-rata berbobot per sajian kartu. Ini adalah heuristik struktur teks, bukan diagnosis atau bukti efektivitas belajar.
 
-Pipeline NLP berjalan sepenuhnya di browser: pemisahan kalimat mempertahankan singkatan akademik dan format angka, kartu berisi 1–3 kalimat dengan batas sekitar 420 karakter, dan kata kunci diurutkan berdasarkan frekuensi lalu alfabet. Semua hasil bersifat deterministik. Skor beban hanya heuristik transparan untuk membandingkan teks, bukan diagnosis atau penilaian kemampuan pengguna.
+Font Lexend dan Atkinson Hyperlegible disimpan di repo, dimuat melalui `next/font/local`, dan berlisensi SIL OFL 1.1. Rincian sumber dan lisensi ada di `src/app/fonts/SOURCES.md`. Aplikasi tidak memuat font atau resource aplikasi dari CDN.
 
-Kuis latihan rumpang dibuat rule-based dari kalimat sumber pada kartu. Jawaban dan pengecoh disaring berdasarkan stopword, panjang, kelas leksikal, duplikasi, substring, dan kemunculan dalam kalimat soal; kartu tanpa empat opsi layak dilewati. Pemilihan dan urutan soal deterministik berdasarkan seed, sehingga dapat diacak ulang secara lokal. Jawaban dan skor hanya berada di memori selama sesi dan tidak disimpan.
+## Arsitektur dan privasi
 
-## Kompatibilitas text-to-speech
+- **UI:** Next.js App Router, React, TypeScript, dan Tailwind CSS v4.
+- **Pipeline:** fungsi TypeScript murni di `src/lib/nlp`, dijalankan di browser.
+- **State:** materi, posisi kartu, jawaban, dan skor hanya berada di memori React.
+- **Persistensi:** hanya key `binaraksara:preferences:v1` di localStorage. Nilai yang rusak atau di luar rentang disanitasi ke fallback aman.
+- **Output:** static export ke `out/`; tidak ada API route, server action, atau middleware.
 
-TTS menggunakan `speechSynthesis` yang disediakan browser dan sistem operasi. BinarAksara tidak memiliki backend atau API TTS sendiri dan tidak menentukan apakah voice bekerja secara lokal maupun online. Tidak ada autoplay. Jika voice Bahasa Indonesia tidak tersedia, aplikasi dapat memakai voice bawaan sistem dan menampilkan peringatan eksplisit. Jika `speechSynthesis` tidak tersedia, kontrol suara dinonaktifkan dan materi tetap dapat dibaca; Chrome atau Edge dapat dicoba sebagai alternatif.
+TTS memakai `speechSynthesis` dari browser/sistem operasi. BinarAksara tidak mengoperasikan layanan TTS dan tidak dapat menjamin voice bekerja offline. Jika voice Indonesia tidak tersedia, voice bawaan dapat digunakan dengan peringatan. Voice online dapat mengirim teks melalui browser/OS sesuai implementasinya; resource timing aplikasi tidak dapat membuktikan voice offline. Untuk materi sensitif, gunakan voice lokal bila tersedia atau jangan aktifkan TTS.
 
-Saat pengguna mengaktifkan TTS dengan voice online, browser atau sistem operasi dapat mengirim teks ke penyedia voice sesuai implementasinya; proses tersebut berada di luar kontrol aplikasi. Perilaku ini bergantung pada browser dan voice, bukan berarti semua voice menggunakan jaringan. Untuk materi sensitif, pilih voice lokal (`localService=true` bila informasi tersebut tersedia) atau jangan gunakan TTS. Materi yang ditempel tidak disimpan ke localStorage; hanya preferensi pengguna yang disimpan di sana. Cetak atau simpan PDF tetap dilakukan melalui dialog browser tanpa upload oleh aplikasi.
+Highlight menggunakan boundary browser bila tersedia dan estimasi durasi sebagai fallback. Estimasi bukan sinkronisasi audio yang dijamin akurat. Tidak ada autoplay.
 
-Highlight memakai event batas kata browser bila tersedia. Pada browser yang tidak memberikan event tersebut, sorotan tetap bergerak dengan **estimasi durasi** berbasis panjang kata, tanda baca, dan kecepatan—bukan sinkronisasi audio yang dijamin akurat. Dukungan event dan kualitas voice berbeda antar-browser/perangkat; kualitas audio belum diverifikasi secara auditori dalam pengujian otomatis.
-
-## Skenario penerapan
-
-Seorang dosen menempelkan materi kuliah ke BinarAksara. Mahasiswa kemudian memilih profil baca, materi diolah menjadi urutan kartu, dan seluruh modul dapat dicetak atau disimpan sebagai PDF dengan tampilan adaptif melalui dialog browser. Materi sekolah dapat mengikuti alur yang sama sehingga dosen, guru, dan pendamping tidak perlu menyiapkan salinan teks khusus untuk setiap profil.
-
-Sebagai ilustrasi, alur tersebut dapat digunakan dalam lingkungan Universitas Multimedia Nusantara untuk materi Interaksi Manusia dan Komputer. Ini semata-mata **skenario penggunaan**, bukan klaim penggunaan resmi, kerja sama, atau hasil uji pengguna dengan institusi tersebut.
-
-## Tech stack
-
-- Next.js 16.4.6 dengan App Router
-- React dan TypeScript
-- Tailwind CSS v4
-- Vitest
-- Static export, tanpa backend, database, atau AI pretrained
-
-## Cara menjalankan
+## Menjalankan proyek
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Penjelasan cara kerja, privasi, dan batasan tersedia di [halaman Tentang](http://localhost:3000/tentang).
-
-Pemeriksaan proyek:
+Buka `http://localhost:3000`. Pemeriksaan dan preview static:
 
 ```bash
 npm run test:run
 npm run typecheck
 npm run lint
 npm run build
+npm run preview
 ```
 
-Hasil build statis tersedia di direktori `out`.
+`typecheck` menjalankan `next typegen` sebelum `tsc --noEmit`, sehingga tidak bergantung pada generated types sisa lokal. Hasil build berada di `out/`. Server preview generik dapat menghasilkan 404 untuk prefetch RSC internal Next meskipun navigasi HTML tetap berhasil; verifikasi production harus memeriksa jalur tersebut pada hosting aktual.
 
-## Rubrik dan bukti
+URL production proyek: **https://binar-aksara.vercel.app**. Audit tahap ini hanya memeriksa build lokal; deployment terbaru belum diverifikasi setelah perubahan ini.
 
-| Kriteria | Bobot | Implementasi | Bukti |
-| --- | --- | --- | --- |
-| Kesesuaian Tema | 30% | Empat profil adaptif mengubah warna dan tipografi secara lokal tanpa backend, database, login, atau AI pretrained. | Implementasi tema pada `src/app/globals.css`, `src/lib/profiles.ts`, dan `src/hooks/usePreferences.ts`. |
-| Tujuan dan Dampak Positif | 20% | Preferensi baca dapat disesuaikan dan disimpan di perangkat untuk mendukung kenyamanan membaca. | Evaluasi dampak bersama pengguna belum tersedia. |
-| Fungsi dan Konten Website | 20% | Preset profil, pengaturan tipografi, penyimpanan preferensi, pipeline NLP deterministik, dan tiga materi sampel tersedia; fitur di luar tahap ini belum diimplementasikan. | `src/lib/nlp/`, `src/data/samples.ts`, dan unit test NLP; pengujian fungsional end-to-end belum tersedia. |
-| Desain dan Aksesibilitas | 15% | Radiogroup native, label permanen, fokus terlihat, dukungan reduced motion, serta disclosure mobile dengan `aria-expanded` dan `aria-controls`. | Audit aksesibilitas dan pengujian bersama pengguna belum tersedia. |
-| Kualitas Teknis dan Pengujian | 15% | Validasi dan sanitasi preferensi lokal, fungsi NLP murni, dan unit test untuk perilaku pemrosesan teks. | `src/__tests__/`; hasil pemeriksaan akhir dilaporkan bersama perubahan. |
+## Hasil audit terakhir
+
+Audit **29 November 2026** pada static build lokal, Windows, Chrome 158, Playwright 1.65.1, dan axe-core 4.14.1:
+
+- 19 test file passed, 1 skipped; **83 test passed, 1 todo**.
+- Typecheck, ESLint, dan static build berhasil.
+- axe ruleset `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`: **0 violation** pada empat profil `/` dan `/tentang`. Ini bukan sertifikasi atau klaim kepatuhan WCAG penuh.
+- Alur profil, reader, ruler, materi tempel, reset, kuis, keyboard, print emulation, storage fallback, viewport 320/390 px, zoom 200%, dan reduced motion diperiksa melalui browser DOM.
+- Tidak ada request resource aplikasi ke origin eksternal. Materi, jawaban, dan skor tidak disimpan.
+- `npm audit`: **0 vulnerabilities** pada saat audit.
+
+Rincian dan batas pengujian tersedia di `TESTING.md`; alur presentasi ada di `DEMO.md`. Audio TTS, dialog/PDF aktual, screen reader, Firefox/Safari, perangkat fisik, dan uji pengguna belum diverifikasi.
+
+## Skenario penerapan
+
+Materi kuliah atau sekolah dapat ditempel, disesuaikan per profil, dan dicetak tanpa menyiapkan salinan teks khusus. Konteks Universitas Multimedia Nusantara pada materi contoh hanyalah **ilustrasi penerapan**, bukan afiliasi, penggunaan resmi, kerja sama, atau hasil uji institusi.

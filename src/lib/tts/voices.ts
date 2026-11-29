@@ -15,8 +15,8 @@ export function selectVoice(
   );
 }
 
-export function getAvailability(): VoiceAvailability {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+export function getAvailability(server = false): VoiceAvailability {
+  if (server || typeof window === "undefined" || !("speechSynthesis" in window)) {
     return {
       supported: false,
       hasIndonesianVoice: false,

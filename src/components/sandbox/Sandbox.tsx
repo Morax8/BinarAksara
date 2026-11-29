@@ -31,7 +31,7 @@ export default function Sandbox() {
   const readingAreaRef = useRef<HTMLDivElement>(null);
   const focusButtonRef = useRef<HTMLButtonElement>(null);
   const returnButtonRef = useRef<HTMLButtonElement>(null);
-  const learningModule = useModule(source.text);
+  const learningModule = useModule(source.text, source.title);
   const {
     preferences,
     isCustom,
@@ -42,6 +42,7 @@ export default function Sandbox() {
 
   useEffect(() => {
     if (focusMode) returnButtonRef.current?.focus();
+    else focusButtonRef.current?.focus();
   }, [focusMode]);
 
   useEffect(() => {
@@ -126,10 +127,7 @@ export default function Sandbox() {
                   <button
                     ref={returnButtonRef}
                     type="button"
-                    onClick={() => {
-                      setFocusMode(false);
-                      focusButtonRef.current?.focus();
-                    }}
+                    onClick={() => setFocusMode(false)}
                     className="min-h-11 rounded-lg border-2 border-[var(--ba-border-ui)] px-4 py-2 font-bold"
                   >
                     Kembali ke tampilan lengkap
@@ -151,6 +149,8 @@ export default function Sandbox() {
                 {mode === "full" ? (
                   <BeforeAfterToggle
                     module={learningModule}
+                    rate={preferences.ttsRate}
+                    onRateChange={(rate) => updatePreference({ ttsRate: rate })}
                     rulerEnabled={preferences.rulerEnabled}
                     lineHeight={lineHeight}
                   />

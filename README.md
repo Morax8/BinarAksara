@@ -2,6 +2,23 @@
 
 BinarAksara adalah pendamping belajar adaptif berbasis browser untuk menyajikan materi teks dalam tampilan yang dapat disesuaikan. Aplikasi ini berjalan sepenuhnya di sisi klien, tanpa backend, database, login, atau pretrained AI.
 
+## Latar belakang
+
+Pelajar dengan Disleksia, ADHD, dan Low Vision sering menghadapi materi yang sama dalam sajian yang belum sesuai dengan kebutuhan aksesibilitasnya. BinarAksara membantu mengubah materi teks menjadi pengalaman membaca yang lebih dapat disesuaikan tanpa membuat diagnosis atau menggantikan pendampingan profesional.
+
+## Tujuan
+
+BinarAksara bertujuan membantu pelajar mengakses, memahami, dan melatih pemahaman materi melalui profil tampilan satu klik, pembacaan bertahap, text-to-speech, kuis, dan cetak adaptif. Pemrosesan dilakukan di browser untuk mengurangi hambatan penggunaan dan risiko penyimpanan materi pada server aplikasi.
+
+## Cara penggunaan
+
+1. Pilih materi contoh atau tempel teks sendiri, lalu tekan **Terapkan materi**.
+2. Pilih profil **Standar**, **Disleksia**, **ADHD**, atau **Low Vision**.
+3. Gunakan **Teks utuh** atau **Kartu**, mode fokus, dan garis bantu baca sesuai kebutuhan.
+4. Buka **Sesuaikan tampilan** untuk mengatur font, ukuran teks, spasi, dan garis bantu.
+5. Gunakan **Putar** untuk mendengarkan materi dengan voice yang tersedia di browser/perangkat.
+6. Kerjakan kuis untuk melatih pemahaman dan gunakan **Cetak / Simpan PDF** bila diperlukan.
+
 ## Fitur
 
 | Fitur | Status |
@@ -15,7 +32,6 @@ BinarAksara adalah pendamping belajar adaptif berbasis browser untuk menyajikan 
 | Latihan rumpang empat opsi, skor sesi, ulangi, dan acak ulang | Tersedia; kartu tanpa opsi layak dilewati |
 | Text-to-speech Web Speech API, highlight kata, dan kecepatan | Tersedia; dukungan bergantung browser/OS |
 | Cetak/Simpan PDF seluruh materi adaptif | Tersedia melalui dialog browser |
-| Pemenggal suku kata dan bionic reading | Belum diimplementasikan; flag internal tidak diaktifkan |
 
 Pemrosesan teks menggunakan aturan lokal: singkatan akademik dan angka umum dipertahankan, kartu memuat 1–3 kalimat dengan batas sekitar 420 karakter, dan kata kunci diurutkan secara deterministik. Skor “sesudah” adalah rata-rata berbobot per sajian kartu. Ini adalah heuristik struktur teks, bukan diagnosis atau bukti efektivitas belajar.
 
@@ -31,7 +47,7 @@ Font Lexend dan Atkinson Hyperlegible disimpan di repo, dimuat melalui `next/fon
 
 TTS memakai `speechSynthesis` dari browser/sistem operasi. BinarAksara tidak mengoperasikan layanan TTS dan tidak dapat menjamin voice bekerja offline. Jika voice Indonesia tidak tersedia, voice bawaan dapat digunakan dengan peringatan. Voice online dapat mengirim teks melalui browser/OS sesuai implementasinya; resource timing aplikasi tidak dapat membuktikan voice offline. Untuk materi sensitif, gunakan voice lokal bila tersedia atau jangan aktifkan TTS.
 
-Highlight menggunakan boundary browser bila tersedia dan estimasi durasi sebagai fallback. Estimasi bukan sinkronisasi audio yang dijamin akurat. Tidak ada autoplay.
+Highlight kata menggunakan boundary browser bila tersedia. Jika voice tidak memberikan posisi kata, BinarAksara menampilkan indikator bacaan tanpa highlight per kata agar tidak menyiratkan sinkronisasi yang tidak akurat. Tidak ada autoplay.
 
 ## Menjalankan proyek
 
@@ -56,9 +72,9 @@ URL production proyek: **https://binar-aksara.vercel.app**. Deployment commit `5
 
 ## Hasil audit terakhir
 
-Audit **29 November 2026** pada static build lokal, Windows, Chrome 158, Playwright 1.65.1, dan axe-core 4.14.1:
+Audit aksesibilitas **29 November 2026** menggunakan static build lokal, Windows, Chrome 158, Playwright 1.65.1, dan axe-core 4.14.1. Perbaikan hasil QA kemudian diverifikasi kembali pada **1 Desember 2026**:
 
-- 19 test file passed, 1 skipped; **83 test passed, 1 todo**.
+- 19 test file passed; **95 test passed tanpa test gagal atau todo**.
 - Typecheck, ESLint, dan static build berhasil.
 - axe ruleset `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`: **0 violation** pada empat profil `/` dan `/tentang`. Ini bukan sertifikasi atau klaim kepatuhan WCAG penuh.
 - Alur profil, reader, ruler, materi tempel, reset, kuis, keyboard, print emulation, storage fallback, viewport 320/390 px, zoom 200%, dan reduced motion diperiksa melalui browser DOM.

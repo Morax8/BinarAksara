@@ -155,7 +155,10 @@ Mode fokus Kartu: container max-w-4xl berada di x=192 dengan lebar 896 px termas
 
 ## Verifikasi posisi pengaturan setelah Pilih materi — 1 Desember 2026
 
-Perubahan terakhir lolos retest independen; gate tetap **95 passed, 1 todo** dan seluruh quality
+Setelah placeholder syllabification opsional dihapus, hasil test final adalah **19 file passed;
+95 test passed tanpa skipped, todo, atau failure**. Tidak ada kode fitur yang dihapus.
+
+Perubahan terakhir lolos retest independen; gate tetap **95 passed** dan seluruh quality
 gate bersih. Pada 1920×1080, InputPanel berakhir di y=767 dan disclosure mulai di y=791; panel
 tetap absent saat collapsed. Paragraf pertama reader berada di y=811–956 sehingga terlihat tanpa
 scroll.

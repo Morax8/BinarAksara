@@ -92,13 +92,28 @@ hydration error overlay. Output `index.html`, `tentang.html`, dan `404.html` ter
 Hasil axe pada tabel di atas merupakan hasil automation agent dengan cakupan yang disebutkan;
 orchestrator tidak mengulang axe pada pass ini dan tidak mengubahnya menjadi klaim WCAG penuh.
 
+## Verifikasi production Vercel — 29 November 2026
+
+Deployment production `dpl_3nnC6YEMZKWBScbzR3EaLCS14DCc` berstatus **READY** dan menjalankan
+commit `56add4238ed1660cdf4242c683079346268dd539`, sama dengan `origin/main`.
+
+- `/` dan `/tentang` merespons 200; URL tidak dikenal merespons 404.
+- First load memuat Fotosintesis tanpa hydration error overlay; Low Vision 26.1px/#090D16 dan
+  rate 1,5× berfungsi serta bertahan setelah navigasi.
+- Direct `/tentang`, kembali ke `/`, metadata, dan 10 seksi berfungsi.
+- Prefetch `/tentang` dan kedua payload RSC terkait merespons **200**; 404 prefetch yang hanya
+  terjadi pada static server generik tidak muncul di production.
+- Print Low Vision tetap putih/#111 dengan 3 kartu; app screen disembunyikan.
+- Tidak ada request resource aplikasi eksternal atau error overlay pada alur yang diperiksa.
+- Audio TTS, PDF fisik, screen reader, dan perangkat fisik tetap belum diverifikasi.
+
 ## Verifikasi manual pengguna — belum diuji
 
 - [ ] Dengarkan TTS dengan voice `id-ID`, jeda/lanjut, rate, dan kualitas highlight pada Chrome/Edge laptop demo.
 - [ ] Buka dialog Cetak/Simpan PDF dan periksa pagination serta semua profil.
 - [ ] Navigasi lengkap dengan screen reader; Firefox dan Safari.
 - [ ] Perangkat fisik Android/iOS, touch ruler, zoom browser aktual, dan tampilan visual seluruh profil.
-- [ ] Setelah commit/push: cek production `https://binar-aksara.vercel.app`, direct `/tentang`, kembali ke `/`, console/prefetch, font lokal, storage, dan alur inti.
+- [x] Setelah commit/push: production `https://binar-aksara.vercel.app`, direct `/tentang`, kembali ke `/`, prefetch, font lokal, storage, dan alur inti telah diverifikasi pada commit `56add42`.
 - [ ] Uji pengguna dan evaluasi dampak belum dilakukan; jangan membuat klaim efektivitas/diagnosis.
 
 ## Matriks browser/perangkat
@@ -112,4 +127,4 @@ orchestrator tidak mengulang axe pada pass ini dan tidak mengubahnya menjadi kla
 | Viewport 320/390/640 dan zoom 200% melalui Chrome | Sudah diuji secara emulasi |
 | Perangkat fisik Android/iOS | Belum diuji |
 | Screen reader | Belum diuji |
-| Production Vercel terbaru | Belum diuji pada tahap ini |
+| Production Vercel commit `56add42` | Sudah diuji pada 29 November 2026 sesuai seksi production |

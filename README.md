@@ -52,7 +52,7 @@ npm run preview
 
 `typecheck` menjalankan `next typegen` sebelum `tsc --noEmit`, sehingga tidak bergantung pada generated types sisa lokal. Hasil build berada di `out/`. Server preview generik dapat menghasilkan 404 untuk prefetch RSC internal Next meskipun navigasi HTML tetap berhasil; verifikasi production harus memeriksa jalur tersebut pada hosting aktual.
 
-URL production proyek: **https://binar-aksara.vercel.app**. Audit tahap ini hanya memeriksa build lokal; deployment terbaru belum diverifikasi setelah perubahan ini.
+URL production proyek: **https://binar-aksara.vercel.app**. Deployment commit `56add42` telah diverifikasi pada 29 November 2026; rinciannya tersedia di `TESTING.md`. Perubahan setelah commit tersebut perlu diverifikasi kembali.
 
 ## Hasil audit terakhir
 

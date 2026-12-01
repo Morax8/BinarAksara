@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { charIndexToTokenIndex, speak } from "@/lib/tts/speaker";
-import { buildWordTimings } from "@/lib/tts/timingFallback";
 import { getAvailability, selectVoice } from "@/lib/tts/voices";
 import type { SpeechStatus } from "@/types";
 import type { VoiceAvailability } from "@/lib/tts/voices";
@@ -31,9 +30,6 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
   const generationRef = useRef(0);
   const fallbackTimerRef = useRef<number | null>(null);
   const fallbackStateRef = useRef({ pending: false, deadline: 0, remainingMs: 0 });
-  const wordTimerRef = useRef<number | null>(null);
-  const timingRef = useRef({ cardIndex: 0, tokenIndex: 0, elapsedMs: 0, startedAt: 0 });
-  const runTimingRef = useRef<((tokenIndex: number, elapsedMs: number) => void) | null>(null);
   const statusRef = useRef(status);
 
   useEffect(() => {
@@ -47,16 +43,13 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
 
   const clearTimers = useCallback(() => {
     if (fallbackTimerRef.current !== null) window.clearTimeout(fallbackTimerRef.current);
-    if (wordTimerRef.current !== null) window.clearTimeout(wordTimerRef.current);
     fallbackTimerRef.current = null;
-    wordTimerRef.current = null;
   }, []);
 
   const reset = useCallback(() => {
     generationRef.current += 1;
     clearTimers();
     fallbackStateRef.current.pending = false;
-    runTimingRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -73,7 +66,6 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
       generationRef.current += 1;
       clearTimers();
       fallbackStateRef.current.pending = false;
-      runTimingRef.current = null;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     };
   }, [contextKey, clearTimers, reset]);
@@ -86,7 +78,7 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
     return () => window.speechSynthesis.removeEventListener("voiceschanged", update);
   }, []);
 
-  function playCard(cardIndex: number, tokenIndex = 0, elapsedMs = 0) {
+  function playCard(cardIndex: number) {
     const generation = generationRef.current;
     const card = cardsRef.current[cardIndex];
     if (!card) {
@@ -96,12 +88,19 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
     clearTimers();
     fallbackStateRef.current.pending = false;
     setActiveCardIndex(cardIndex);
-    setActiveTokenIndex(tokenIndex);
+    setActiveTokenIndex(null);
     setStatus("playing");
     setMode("boundary");
     const voice = selectVoice(window.speechSynthesis.getVoices());
     setAvailability(getAvailability());
-    timingRef.current = { cardIndex, tokenIndex, elapsedMs, startedAt: 0 };
+
+    function showFallbackStatus() {
+      if (generation !== generationRef.current || statusRef.current !== "playing") return;
+      fallbackStateRef.current.pending = false;
+      fallbackTimerRef.current = null;
+      setActiveTokenIndex(null);
+      setMode("timing");
+    }
 
     function scheduleFallback(delayMs: number) {
       fallbackStateRef.current = {
@@ -109,27 +108,8 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
         deadline: performance.now() + delayMs,
         remainingMs: delayMs,
       };
-      fallbackTimerRef.current = window.setTimeout(() => runTiming(0, 0), delayMs);
+      fallbackTimerRef.current = window.setTimeout(showFallbackStatus, delayMs);
     }
-
-    function runTiming(fromToken: number, fromElapsed: number) {
-      if (generation !== generationRef.current || statusRef.current !== "playing") return;
-      fallbackStateRef.current.pending = false;
-      fallbackTimerRef.current = null;
-      setMode("timing");
-      const timings = buildWordTimings(card.tokens, rateRef.current);
-      const startedAt = performance.now() - fromElapsed;
-      timingRef.current = { cardIndex, tokenIndex: fromToken, elapsedMs: fromElapsed, startedAt };
-      const schedule = (index: number) => {
-        if (generation !== generationRef.current || statusRef.current !== "playing" || !timings[index]) return;
-        setActiveTokenIndex(index);
-        timingRef.current.tokenIndex = index;
-        const delay = Math.max(0, startedAt + timings[index].endMs - performance.now());
-        wordTimerRef.current = window.setTimeout(() => schedule(index + 1), delay);
-      };
-      schedule(fromToken);
-    }
-    runTimingRef.current = runTiming;
 
     const utterance = speak(card.text, {
       voice,
@@ -142,10 +122,7 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
         if (generation !== generationRef.current || statusRef.current !== "playing") return;
         const index = charIndexToTokenIndex(card.text, card.tokens, charIndex);
         if (index === null) return;
-        if (fallbackTimerRef.current !== null) {
-          window.clearTimeout(fallbackTimerRef.current);
-          fallbackTimerRef.current = null;
-        }
+        clearTimers();
         fallbackStateRef.current.pending = false;
         setMode("boundary");
         setActiveTokenIndex(index);
@@ -179,13 +156,6 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
     if (fallbackStateRef.current.pending) {
       fallbackStateRef.current.remainingMs = Math.max(0, fallbackStateRef.current.deadline - performance.now());
     }
-    if (wordTimerRef.current !== null) {
-      const currentCard = cardsRef.current[timingRef.current.cardIndex];
-      const currentTimings = currentCard ? buildWordTimings(currentCard.tokens, rateRef.current) : [];
-      const currentTiming = currentTimings[timingRef.current.tokenIndex];
-      const elapsed = performance.now() - timingRef.current.startedAt;
-      timingRef.current.elapsedMs = currentTiming ? Math.min(elapsed, currentTiming.startMs) : elapsed;
-    }
     clearTimers();
     setStatus("paused");
   }, [clearTimers]);
@@ -194,14 +164,18 @@ export function useSpeech({ cards, contextKey, rate, onRateChange }: UseSpeechOp
     if (statusRef.current !== "paused") return;
     statusRef.current = "playing";
     window.speechSynthesis.resume();
-    if (mode === "timing") {
-      const { tokenIndex, elapsedMs } = timingRef.current;
-      runTimingRef.current?.(tokenIndex, elapsedMs);
-    } else if (fallbackStateRef.current.pending) {
+    if (fallbackStateRef.current.pending) {
+      const generation = generationRef.current;
       const { remainingMs } = fallbackStateRef.current;
-      const deadline = performance.now() + remainingMs;
-      fallbackStateRef.current.deadline = deadline;
-      fallbackTimerRef.current = window.setTimeout(() => runTimingRef.current?.(0, 0), remainingMs);
+      fallbackStateRef.current.deadline = performance.now() + remainingMs;
+      fallbackTimerRef.current = window.setTimeout(() => {
+        fallbackStateRef.current.pending = false;
+        fallbackTimerRef.current = null;
+        if (generation === generationRef.current && statusRef.current === "playing") {
+          setActiveTokenIndex(null);
+          setMode("timing");
+        }
+      }, remainingMs);
     }
     setStatus("playing");
   }

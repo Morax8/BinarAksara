@@ -69,7 +69,7 @@ export default function SpeechControls({
       <div className="mt-3 text-sm">
         <p>{availability.message}</p>
         {availability.supported && status !== "idle" && (
-          <p className="mt-1">{mode === "boundary" ? "Sorotan mengikuti batas kata browser" : "Sorotan memakai estimasi durasi"}</p>
+          <p className="mt-1">{mode === "boundary" ? "Sorotan kata mengikuti batas kata browser." : `${status === "paused" ? "Pemutaran dijeda." : "Bacaan sedang dibacakan."} Voice ini tidak memberi posisi kata, sehingga sorotan per kata tidak ditampilkan.`}</p>
         )}
         {status === "error" && <p className="mt-1">Pemutaran terhenti karena kesalahan browser. Silakan coba Putar kembali.</p>}
       </div>

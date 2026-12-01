@@ -47,7 +47,7 @@ export default function CardReader({ module, rate = 1, onRateChange = () => unde
           onStop={speech.stop}
           onRateChange={speech.setRate}
         />
-        <p><WordSpan tokens={card.tokens} activeTokenIndex={speech.activeTokenIndex} /></p>
+        <p className={speech.mode === "timing" && speech.activeCardIndex === 0 ? "rounded-lg border-l-4 border-[var(--ba-accent)] pl-3" : undefined}><WordSpan tokens={card.tokens} activeTokenIndex={speech.activeTokenIndex} /></p>
       </article>
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{status}</p>
       <div className="mt-5 flex flex-wrap gap-3">

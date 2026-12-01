@@ -4,6 +4,8 @@ import BeforeAfterToggle from "@/components/sandbox/BeforeAfterToggle";
 import Sandbox from "@/components/sandbox/Sandbox";
 import CardReader from "@/components/reader/CardReader";
 import ReadingRuler from "@/components/reader/ReadingRuler";
+import WordSpan from "@/components/reader/WordSpan";
+import SpeechControls from "@/components/tts/SpeechControls";
 import { buildModule } from "@/lib/nlp";
 import { SAMPLES } from "@/data/samples";
 import { PROFILE_INFO } from "@/lib/profiles";
@@ -93,6 +95,32 @@ describe("ReadingRuler", () => {
   });
 });
 
+describe("status TTS", () => {
+  it("menjelaskan fallback tanpa boundary tanpa menjanjikan sinkronisasi kata", () => {
+    render(
+      <SpeechControls
+        status="playing"
+        mode="timing"
+        rate={1}
+        availability={{ supported: true, message: "Voice mock." }}
+        onPlay={vi.fn()}
+        onPause={vi.fn()}
+        onResume={vi.fn()}
+        onStop={vi.fn()}
+        onRateChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/tidak memberi posisi kata/)).not.toBeNull();
+    expect(screen.getByText(/sorotan per kata tidak ditampilkan/)).not.toBeNull();
+    expect(screen.queryByText(/estimasi|sinkron/)).toBeNull();
+  });
+
+  it("indikator kartu fallback tidak membuat highlight kata", () => {
+    render(<WordSpan tokens={[{ text: "Satu" }, { text: "dua" }]} activeTokenIndex={null} />);
+    expect(document.querySelector(".ba-word-active")).toBeNull();
+  });
+});
+
 describe("tata letak Sandbox", () => {
   it("memuat sampel pertama dan menutup pengaturan manual saat pertama dibuka", () => {
     render(<Sandbox />);
@@ -104,10 +132,15 @@ describe("tata letak Sandbox", () => {
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("slider", { name: "Ukuran teks" })).toBeNull();
 
+    disclosure.focus();
     fireEvent.click(disclosure);
     expect(disclosure.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("slider", { name: "Ukuran teks" })).not.toBeNull();
+    expect(document.activeElement).toBe(disclosure);
     expect(screen.getByRole("region", { name: "Latih pemahaman" })).not.toBeNull();
+    fireEvent.click(disclosure);
+    expect(screen.queryByRole("slider", { name: "Ukuran teks" })).toBeNull();
+    expect(document.activeElement).toBe(disclosure);
   });
 
   it("menampilkan deskripsi hanya untuk profil aktif dan mendahulukan pratinjau", () => {
@@ -123,6 +156,30 @@ describe("tata letak Sandbox", () => {
     expect(preview.compareDocumentPosition(input)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(container.querySelector("fieldset.grid")).not.toBeNull();
   });
+
+  it("menempatkan pengaturan sebelum input pada DOM dan desktop dengan urutan mobile yang logis", () => {
+    const { container } = render(<Sandbox />);
+    const preview = screen.getByRole("region", { name: "Pratinjau baca" });
+    const input = screen.getByRole("region", { name: "Pilih materi" });
+    const disclosure = screen.getByRole("button", { name: "Sesuaikan tampilan" });
+
+    expect(disclosure.parentElement?.className).toContain("md:row-start-1");
+    expect(disclosure.parentElement?.className).toContain("order-2");
+    expect(input.parentElement?.className).toContain("md:row-start-2");
+    expect(input.parentElement?.className).toContain("order-3");
+    expect(disclosure.compareDocumentPosition(input)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(preview.compareDocumentPosition(disclosure)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getAllByRole("heading", { level: 1, name: "BinarAksara" })).toHaveLength(1);
+    expect(container.querySelector("header svg[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("menerapkan slider spasi kata langsung pada reader", async () => {
+    render(<Sandbox />);
+    fireEvent.click(screen.getByRole("button", { name: "Sesuaikan tampilan" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Spasi kata" }), { target: { value: "0.12" } });
+    await vi.waitFor(() => expect(document.documentElement.style.getPropertyValue("--ba-word-spacing")).toBe("0.12em"));
+    expect((screen.getByRole("slider", { name: "Spasi kata" }) as HTMLInputElement).value).toBe("0.12");
+  });
 });
 
 describe("mode fokus", () => {
@@ -137,6 +194,15 @@ describe("mode fokus", () => {
     expect(screen.queryByRole("radio", { name: /^Disleksia/ })).toBeNull();
     expect(screen.queryByRole("slider", { name: "Ukuran teks" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Latih pemahaman" })).toBeNull();
+    expect(document.querySelector(".app-screen > header")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sesuaikan tampilan" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Cetak/ })).toBeNull();
+    const preview = screen.getByRole("region", { name: "Pratinjau baca" });
+    expect(preview.className).not.toContain("md:col-start-2");
+    expect(preview.className).not.toContain("md:row-start-1");
+    expect(preview.className).not.toContain("md:row-end-3");
+    expect(preview.parentElement?.className).toContain("max-w-4xl");
+    expect(preview.parentElement?.className).toContain("mx-auto");
 
     fireEvent.click(screen.getByRole("button", { name: "Kembali ke tampilan lengkap" }));
     await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mode fokus" })));

@@ -80,11 +80,20 @@ export default function Sandbox() {
     <div className="app-screen min-h-full bg-[var(--ba-bg)] text-[var(--ba-fg)]">
       {!focusMode && (
         <header className="border-b border-[var(--ba-border)] bg-[var(--ba-surface)]">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">
-            <p className="text-sm font-bold tracking-wide text-[var(--ba-accent)]">Pendamping belajar adaptif</p>
-            <h1 className="mt-1 text-3xl font-extrabold md:text-4xl">BinarAksara</h1>
-            <p className="mt-2 text-lg text-[var(--ba-muted)]">Satu materi, banyak cara membaca.</p>
-            <Link href="/tentang" className="mt-4 inline-flex min-h-11 items-center font-semibold text-[var(--ba-accent)] underline underline-offset-4">Tentang</Link>
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-8 md:py-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <svg aria-hidden="true" viewBox="0 0 40 40" className="size-10 shrink-0 text-[var(--ba-accent)]">
+                <rect width="40" height="40" rx="10" fill="currentColor" />
+                <path d="M11 10h9a5 5 0 0 1 0 10H11zm0 10h11a5 5 0 0 1 0 10H11z" fill="none" stroke="var(--ba-on-accent)" strokeWidth="3" strokeLinejoin="round" />
+                <path d="M28 10v20" stroke="var(--ba-on-accent)" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+              <div>
+                <p className="text-xs font-bold tracking-wide text-[var(--ba-accent)] sm:text-sm">Pendamping belajar adaptif</p>
+                <h1 className="text-2xl font-extrabold md:text-3xl">BinarAksara</h1>
+                <p className="text-sm text-[var(--ba-muted)] md:text-base">Satu materi, banyak cara membaca.</p>
+              </div>
+            </div>
+            <Link href="/tentang" className="inline-flex min-h-11 shrink-0 items-center font-semibold text-[var(--ba-accent)] underline underline-offset-4">Tentang</Link>
           </div>
         </header>
       )}
@@ -96,7 +105,7 @@ export default function Sandbox() {
       )}
 
       <div className={`${focusMode ? "max-w-4xl" : "max-w-6xl md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-8"} mx-auto grid w-full gap-6 px-4 py-6 md:grid md:items-start md:px-8`}>
-        <section aria-label="Pratinjau baca" className="order-1 min-w-0 md:order-2">
+        <section aria-label="Pratinjau baca" className={`order-1 min-w-0 ${focusMode ? "" : "md:col-start-2 md:row-start-1 md:row-end-3"}`}>
           {!focusMode && <h2 className="mb-3 text-xl font-bold">Pratinjau baca</h2>}
           {learningModule ? (
             <>
@@ -171,34 +180,34 @@ export default function Sandbox() {
         </section>
 
         {!focusMode && (
-          <div className="order-2 min-w-0 md:order-1">
+          <div className="order-2 min-w-0 md:col-start-1 md:row-start-1">
+            <button
+              type="button"
+              aria-expanded={settingsOpen}
+              aria-controls="pengaturan-tampilan"
+              onClick={() => setSettingsOpen((open) => !open)}
+              className="flex min-h-12 w-full items-center justify-between gap-4 rounded-xl border-2 border-[var(--ba-border-ui)] bg-[var(--ba-surface)] px-4 py-3 text-left font-bold"
+            >
+              Sesuaikan tampilan
+              <span aria-hidden="true" className="text-2xl leading-none">{settingsOpen ? "−" : "+"}</span>
+            </button>
+            {settingsOpen && (
+              <div
+                id="pengaturan-tampilan"
+                className="mt-4 rounded-2xl border border-[var(--ba-border)] bg-[var(--ba-surface)] p-5"
+              >
+                <ManualSettings preferences={preferences} onChange={updatePreference} onReset={resetProfile} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {!focusMode && (
+          <div className="order-3 min-w-0 md:col-start-1 md:row-start-2">
             <InputPanel activeSampleId={source.sampleId} onSelectSample={selectSample} onApply={applyText} />
           </div>
         )}
       </div>
-
-      {!focusMode && (
-        <div className="mx-auto w-full max-w-6xl px-4 pb-6 md:px-8 md:pb-8">
-          <button
-            type="button"
-            aria-expanded={settingsOpen}
-            aria-controls="pengaturan-tampilan"
-            onClick={() => setSettingsOpen((open) => !open)}
-            className="flex min-h-12 w-full items-center justify-between gap-4 rounded-xl border-2 border-[var(--ba-border-ui)] bg-[var(--ba-surface)] px-4 py-3 text-left font-bold"
-          >
-            Sesuaikan tampilan
-            <span aria-hidden="true" className="text-2xl leading-none">{settingsOpen ? "−" : "+"}</span>
-          </button>
-          {settingsOpen && (
-            <div
-              id="pengaturan-tampilan"
-              className="mt-4 rounded-2xl border border-[var(--ba-border)] bg-[var(--ba-surface)] p-6 md:p-8"
-            >
-              <ManualSettings preferences={preferences} onChange={updatePreference} onReset={resetProfile} />
-            </div>
-          )}
-        </div>
-      )}
     </div>
     {learningModule && (
       <PrintLayout module={learningModule} title={source.title} profileLabel={PROFILE_INFO[preferences.activeProfile].label} />

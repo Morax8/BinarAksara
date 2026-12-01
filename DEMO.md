@@ -16,7 +16,7 @@ Pilih **Kartu**, navigasikan dengan **Sebelumnya/Selanjutnya**, lalu aktifkan **
 
 ## 4. Text-to-speech — 45 detik
 
-Tekan **Putar**, **Jeda**, **Lanjutkan**, lalu **Berhenti**. Ubah **Kecepatan baca** dan putar kembali. Jelaskan bahwa suara dan boundary berasal dari browser/OS; highlight dapat memakai estimasi bila boundary tidak tersedia.
+Tekan **Putar**, **Jeda**, **Lanjutkan**, lalu **Berhenti**. Ubah **Kecepatan baca** dan putar kembali. Jelaskan bahwa suara dan boundary berasal dari browser/OS. Highlight per kata hanya mengikuti boundary native. Bila voice tidak memberi boundary, aplikasi menandai kartu/bacaan yang sedang dibacakan dan menjelaskan bahwa posisi kata tidak tersedia; tidak ada estimasi kotak kuning per kata.
 
 **Fallback:** jika voice tidak tersedia/error, tunjukkan pesan status dan lanjutkan membaca tanpa suara. Jangan berpura-pura mendengar audio atau menjanjikan voice offline. Untuk materi sensitif, jangan gunakan voice yang tidak diketahui lokal/online-nya.
 

@@ -77,6 +77,65 @@ Assertion regresi utama gagal pada source sebelum perbaikan dan lulus setelah pe
 | Aset SVG bawaan kecil | Tidak berdampak material pada ukuran/demo; tidak dihapus |
 | Kualitas soal untuk materi arbitrer | Heuristik keyword; perlu tinjauan pengguna, bukan klaim pemahaman semantik |
 
+## Perbaikan tiga temuan QA — 29 November 2026
+
+### Diagnosis dan TTS
+
+Reproduksi memakai Vitest/jsdom, fake timers, dan mock `SpeechSynthesisUtterance`, pada rate 1× serta cakupan rate 0,75×/1×/1,5×. Pada jalur **timing fallback**, `onstart` tanpa boundary selama 1200 ms memasuki mode timing dan timer mengubah token. Late `onboundary` memetakan `charIndex` ke token native, tetapi `wordTimerRef` lama tetap aktif sehingga estimasi dapat menimpa posisi native. Akar race adalah pembatalan hanya pada timer penunggu awal, bukan timer highlight yang sudah berjalan. Jalur native murni tidak menjalankan timer estimasi.
+
+Perbaikan menghapus highlight estimasi per kata. Fallback kini hanya menandai kartu/bacaan dengan garis aksen dan status “Voice ini tidak memberi posisi kata”; `activeTokenIndex` tetap `null`. Late native boundary membatalkan seluruh timer dan menjadi satu-satunya sumber posisi kata. Regression test membuktikan token tetap pada boundary setelah waktu dimajukan, tidak ada timer tersisa, dan `speak()` hanya sekali. Test juga mencakup pause/resume, stop/reset, `onEnd`, perubahan ketiga rate, dan pesan fallback.
+
+Audit browser Chrome pada static build dengan API TTS mock menghasilkan fallback **0 `.ba-word-active`**, indikator kartu aktif, lalu late boundary menghasilkan tepat satu highlight “Fotosintesis”. Pause/resume menghasilkan `speak=1`, `pause=1`, `resume=1`; stop menghapus highlight dan indikator kartu. Ini bukti DOM/event/timer, **bukan audio**. Kesesuaian suara nyata dan boundary pada voice Chrome/Edge tetap membutuhkan retest manusia.
+
+### Layout dan branding pada static build
+
+Chrome desktop **1280×800**: header setinggi **113 px**; judul reader berada di x=630, y=567 dan tetap dalam viewport saat halaman di posisi atas dengan panel terbuka. Reader dan pengaturan berada pada kolom kanan/kiri. Saat kontrol panel bawah difokuskan, browser dapat men-scroll halaman; bagian akhir reader masih terlihat sampai y=211 pada pengukuran slider spasi huruf, dan perubahan nilai langsung tercermin pada computed style reader.
+
+Mobile **390 px**: computed order adalah Pratinjau (1), Pengaturan (2), Input (3); horizontal overflow **0 px**. Header mobile setinggi **93 px**, memakai satu monogram SVG dekoratif, satu h1 aplikasi, tagline, dan link Tentang. Low Vision dan emulasi zoom CSS **200%** juga menghasilkan overflow **0 px**; pengaturan Low Vision 1,5× menghasilkan font reader 27 px. Screenshot disimpan di luar repo pada `/tmp/binaraksara-desktop-1280.png`, `/tmp/binaraksara-mobile-390.png`, dan `/tmp/binaraksara-lowvision-desktop.png`.
+
+### Gate perubahan
+
+| Perintah | Hasil aktual |
+| --- | --- |
+| `npm run test:run` | 19 file passed, 1 skipped; **92 passed, 1 todo** |
+| `npm run typecheck` | `next typegen` berhasil; `tsc --noEmit` tanpa error |
+| `npm run lint` | Tanpa error |
+| `npm run build` | Sukses; `/`, `/tentang`, dan `/_not-found` diprarender statis |
+
+Tidak ada dependency baru. Audio TTS, PDF fisik, screen reader, perangkat fisik, dan zoom browser aktual tetap belum diverifikasi.
+
+## Koreksi layout pengaturan dan mode fokus — 29 November 2026
+
+Audit dilakukan pada static build melalui HTTP dengan Chrome 158 pada 1280×800. Slider **Spasi kata** difokuskan, dipusatkan dengan `scrollIntoView({block:"center"})`, lalu diubah dengan ArrowRight.
+
+| Mode | Reader top / bottom | Bagian reader terlihat | Teks bacaan terlihat | Overflow |
+| --- | --- | --- | --- | --- |
+| Teks utuh | −100,20 / 689,83 px | **689,83 px** | y=156,67–176,67 px | 0 px |
+| Kartu | −169,00 / 394,66 px | **394,66 px** | y=160,67–180,67 px | 0 px |
+
+Fokus tetap pada `#setting-wordSpacing`; computed `word-spacing` reader berubah menjadi 0,36 px pada Teks utuh dan 0,72 px pada Kartu sesuai nilai preferensi masing-masing. Pengaturan kini mendahului InputPanel dalam DOM dan desktop; urutan mobile 390 px adalah Pratinjau → Pengaturan → Input dengan overflow 0 px. Low Vision dan emulasi zoom CSS 200% juga menghasilkan overflow 0 px.
+
+Mode fokus Kartu: container max-w-4xl berada di x=192 dengan lebar 896 px termasuk padding; computed grid hanya **satu kolom 832 px**. Section pratinjau x=224, lebar 832 px, tanpa `md:col-start`/row placement; reader x=224, lebar 630,70 px, top=65 px, bottom=628,66 px pada posisi scroll pengujian. Overflow 0 px. Header aplikasi, InputPanel, pengaturan, kuis, dan kontrol non-fokus tidak ada di DOM. Keluar mode fokus mengembalikan fokus ke tombol **Mode fokus**. Screenshot disimpan di luar repo pada `/tmp/binaraksara-focus-corrected.png`.
+
+## Retest independen orchestrator Prompt 8 — 1 Desember 2026
+
+Verdict perbaikan QA: **PASS**. Gate independen menghasilkan **93 passed, 1 todo**; typecheck,
+lint, static build, dan `git diff --check` bersih.
+
+- TTS mock browser: fallback tanpa boundary menghasilkan 0 `.ba-word-active` dan status posisi kata
+  tidak tersedia; late native boundary menghasilkan satu highlight yang stabil, tanpa utterance
+  tambahan. Pause/resume tercatat 1× dan stop membersihkan highlight. Ini bukan verifikasi audio.
+- Desktop 1280×800, Kartu, slider Spasi kata di tengah viewport: **463px reader masih terlihat**,
+  berbeda dari hasil sebelum koreksi yang 0px. Pada Teks utuh terlihat 718px. Nilai word-spacing
+  berubah menjadi 2,16px.
+- Mode fokus tidak lagi memiliki `md:col-start-2`/row placement; container `max-w-4xl mx-auto`
+  berada di x=184,5 dengan lebar 896px pada viewport 1280px. App header, input, dan pengaturan
+  hilang; keluar mode fokus mengembalikan fokus ke tombol Mode fokus.
+- Mobile 390px mempertahankan order Pratinjau=1, Pengaturan=2, Input=3 tanpa horizontal overflow.
+  Low Vision tetap 26,1px. Header memiliki satu h1 aplikasi dan SVG dekoratif `aria-hidden`.
+- Axe tidak diulang pada retest ini; hasil axe sebelumnya tidak diperluas menjadi klaim baru.
+  Audio TTS pada perubahan terbaru tetap perlu retest manual oleh tester.
+
 ## Verifikasi independen orchestrator — 29 November 2026
 
 Perubahan final diperiksa ulang dari working tree agent. Gate berjalan hijau: **83 passed,

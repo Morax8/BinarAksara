@@ -34,7 +34,7 @@ export default function ReaderView({ module, rate = 1, onRateChange = () => unde
         onRateChange={speech.setRate}
       />
       {module.cards.map((card, cardIndex) => (
-        <p key={card.id} className="mb-5 last:mb-0">
+        <p key={card.id} className={`mb-5 last:mb-0 ${speech.mode === "timing" && speech.activeCardIndex === cardIndex ? "rounded-lg border-l-4 border-[var(--ba-accent)] pl-3" : ""}`}>
           <WordSpan tokens={card.tokens} activeTokenIndex={speech.activeCardIndex === cardIndex ? speech.activeTokenIndex : null} />
         </p>
       ))}

@@ -79,19 +79,19 @@ export default function ManualSettings({
         Penyesuaian langsung diterapkan pada pratinjau baca.
       </p>
 
-      <div className="mt-5">
+      <div className="mt-3">
         <label htmlFor="setting-font" className="font-semibold">Font baca</label>
         <select
           id="setting-font"
           value={preferences.fontFamily}
           onChange={(event) => onChange({ fontFamily: event.currentTarget.value as FontFamilyId })}
-          className="mt-2 min-h-11 w-full rounded-lg border-2 border-[var(--ba-border-ui)] bg-[var(--ba-surface)] px-3 py-2 text-[var(--ba-fg)]"
+          className="mt-1 min-h-11 w-full rounded-lg border-2 border-[var(--ba-border-ui)] bg-[var(--ba-surface)] px-3 py-2 text-[var(--ba-fg)]"
         >
           {FONT_OPTIONS.map((font) => <option key={font.id} value={font.id}>{font.label}</option>)}
         </select>
       </div>
 
-      <div className="mt-5 grid gap-6">
+      <div className="mt-3 grid gap-3">
         {SETTINGS.map((setting) => {
           const inputId = `setting-${setting.key}`;
           const value = preferences[setting.key];
@@ -121,7 +121,7 @@ export default function ManualSettings({
                 onChange={(event) =>
                   updateSetting(setting.key, Number(event.currentTarget.value))
                 }
-                className="mt-3 h-11 w-full cursor-pointer accent-[var(--ba-accent)]"
+                className="mt-1 h-11 w-full cursor-pointer accent-[var(--ba-accent)]"
               />
               <div
                 aria-hidden="true"
@@ -135,7 +135,7 @@ export default function ManualSettings({
         })}
       </div>
 
-      <div className="mt-7 border-t border-[var(--ba-border)] pt-5">
+      <div className="mt-5 border-t border-[var(--ba-border)] pt-3">
         <label htmlFor="setting-ruler" className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
           <input
             id="setting-ruler"
@@ -151,7 +151,7 @@ export default function ManualSettings({
       <button
         type="button"
         onClick={onReset}
-        className="mt-7 min-h-12 rounded-lg border-2 border-[var(--ba-border-ui)] px-4 py-2 font-bold text-[var(--ba-fg)] hover:bg-[var(--ba-bg)]"
+        className="mt-5 min-h-12 rounded-lg border-2 border-[var(--ba-border-ui)] px-4 py-2 font-bold text-[var(--ba-fg)] hover:bg-[var(--ba-bg)]"
       >
         Kembalikan preset {PROFILE_INFO[preferences.activeProfile].label}
       </button>

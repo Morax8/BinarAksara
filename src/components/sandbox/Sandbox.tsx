@@ -180,23 +180,8 @@ export default function Sandbox() {
             className={`order-1 min-w-0 ${focusMode ? "" : "md:col-start-2 md:row-start-1"}`}
           >
             {!focusMode && (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-bold">Pratinjau baca</h2>
-                <button
-                  type="button"
-                  aria-expanded={settingsOpen}
-                  aria-controls="pengaturan-tampilan"
-                  onClick={() => setSettingsOpen((open) => !open)}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg border-2 border-[var(--ba-border-ui)] bg-[var(--ba-surface)] px-3 py-2 text-left text-sm font-bold"
-                >
-                  Sesuaikan tampilan
-                  <span aria-hidden="true" className="text-xl leading-none">
-                    {settingsOpen ? "−" : "+"}
-                  </span>
-                </button>
-              </div>
+              <h2 className="mb-3 text-xl font-bold">Pratinjau baca</h2>
             )}
-            {!focusMode && <div ref={mobileSettingsRef} className="mb-6 empty:mb-0" />}
             {learningModule ? (
               <>
                 <div className="mb-3 flex flex-wrap items-end gap-3">
@@ -287,12 +272,25 @@ export default function Sandbox() {
 
           {!focusMode && (
             <div className="order-2 grid min-w-0 content-start gap-6 md:col-start-1 md:row-start-1">
-              <div ref={desktopSettingsRef} className="empty:hidden" />
               <InputPanel
                 activeSampleId={source.sampleId}
                 onSelectSample={selectSample}
                 onApply={applyText}
               />
+              <button
+                type="button"
+                aria-expanded={settingsOpen}
+                aria-controls="pengaturan-tampilan"
+                onClick={() => setSettingsOpen((open) => !open)}
+                className="flex min-h-11 items-center justify-between gap-3 rounded-lg border-2 border-[var(--ba-border-ui)] bg-[var(--ba-surface)] px-3 py-2 text-left text-sm font-bold"
+              >
+                Sesuaikan tampilan
+                <span aria-hidden="true" className="text-xl leading-none">
+                  {settingsOpen ? "−" : "+"}
+                </span>
+              </button>
+              <div ref={desktopSettingsRef} className="empty:hidden" />
+              <div ref={mobileSettingsRef} className="empty:hidden" />
             </div>
           )}
         </div>

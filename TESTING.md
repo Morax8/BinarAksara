@@ -77,6 +77,23 @@ Assertion regresi utama gagal pada source sebelum perbaikan dan lulus setelah pe
 | Aset SVG bawaan kecil | Tidak berdampak material pada ukuran/demo; tidak dihapus |
 | Kualitas soal untuk materi arbitrer | Heuristik keyword; perlu tinjauan pengguna, bukan klaim pemahaman semantik |
 
+## Disclosure setelah Pilih materi — 1 Desember 2026
+
+Disclosure **Sesuaikan tampilan** dipindahkan dari header pratinjau ke kolom kiri. Urutan DOM dan visual pada desktop/mobile adalah **Pilih materi → Sesuaikan tampilan → panel pengaturan**. Header pratinjau hanya berisi judul. Satu kolom kiri tetap tanpa row-span/row-end-3; satu disclosure dan satu instance panel portal dipertahankan. Spacing internal pengaturan dirapatkan tanpa mengurangi target kontrol 44 px.
+
+Audit aktual pada static export melalui HTTP dengan Chrome 158:
+
+| Skenario | Hasil aktual |
+| --- | --- |
+| 1920×1080 first load | Input x=416/y=329; tombol x=416/y=791 dengan tinggi 44 px; panel tidak ada dan `aria-expanded=false`; paragraf pertama y=762,67–782,67 terlihat penuh 20 px; overflow 0 |
+| 1280×800, Spasi kata terbawah | Fokus di `#setting-wordSpacing`; nilai 0,02 em dan computed word-spacing 0,36 px; reader top=−494,20/bottom=279,83 sehingga **279,83 px terlihat**; overflow 0 |
+| Mobile 390 px terbuka | Tombol bottom=819,80; panel top=843,80 (jarak 24 px); urutan setelah Pilih materi benar; satu panel/disclosure; overflow 0 |
+| Fokus dan lifecycle | Saat fokus panel/disclosure=0. Keluar dengan state terbuka mengembalikan satu panel connected; keluar dengan state tertutup mempertahankan `aria-expanded=false` dan tidak ada panel; buka kembali menghasilkan satu panel |
+| Resize mobile→desktop | Panel tetap satu, connected, dan berpindah ke anchor desktop setelah disclosure |
+| Kontrol | Font Lexend aktif, ruler dapat dicentang, reset mengembalikan `system`; tidak ada page error |
+
+Screenshot disimpan di luar repo pada `/tmp/binaraksara-disclosure-1920.png`, `/tmp/binaraksara-disclosure-1280-slider.png`, dan `/tmp/binaraksara-disclosure-mobile.png`. Gate final: **95 passed, 1 todo**; typecheck, lint, static build, dan `git diff --check` bersih. Tidak ada dependency baru.
+
 ## Perbaikan ruang kosong dan kerapatan pratinjau — 1 Desember 2026
 
 Audit dilakukan pada static export melalui HTTP dengan Chrome 158. `settingsOpen` awal tetap `false`. Grid tidak lagi memakai `row-end-3`: saat tertutup InputPanel dan pratinjau sama-sama mulai di row pertama; saat terbuka panel berada sebelum InputPanel. Disclosure berada di header pratinjau. Satu state dan satu instance `ManualSettings` dipindahkan melalui portal responsif: pada mobile panel langsung setelah disclosure, pada desktop di kolom kiri. Hanya satu `#pengaturan-tampilan` dan satu disclosure yang ada.
@@ -135,6 +152,22 @@ Audit dilakukan pada static build melalui HTTP dengan Chrome 158 pada 1280×800.
 Fokus tetap pada `#setting-wordSpacing`; computed `word-spacing` reader berubah menjadi 0,36 px pada Teks utuh dan 0,72 px pada Kartu sesuai nilai preferensi masing-masing. Pengaturan kini mendahului InputPanel dalam DOM dan desktop; urutan mobile 390 px adalah Pratinjau → Pengaturan → Input dengan overflow 0 px. Low Vision dan emulasi zoom CSS 200% juga menghasilkan overflow 0 px.
 
 Mode fokus Kartu: container max-w-4xl berada di x=192 dengan lebar 896 px termasuk padding; computed grid hanya **satu kolom 832 px**. Section pratinjau x=224, lebar 832 px, tanpa `md:col-start`/row placement; reader x=224, lebar 630,70 px, top=65 px, bottom=628,66 px pada posisi scroll pengujian. Overflow 0 px. Header aplikasi, InputPanel, pengaturan, kuis, dan kontrol non-fokus tidak ada di DOM. Keluar mode fokus mengembalikan fokus ke tombol **Mode fokus**. Screenshot disimpan di luar repo pada `/tmp/binaraksara-focus-corrected.png`.
+
+## Verifikasi posisi pengaturan setelah Pilih materi — 1 Desember 2026
+
+Perubahan terakhir lolos retest independen; gate tetap **95 passed, 1 todo** dan seluruh quality
+gate bersih. Pada 1920×1080, InputPanel berakhir di y=767 dan disclosure mulai di y=791; panel
+tetap absent saat collapsed. Paragraf pertama reader berada di y=811–956 sehingga terlihat tanpa
+scroll.
+
+Pada 1280×800 mode Kartu, saat slider Spasi kata paling bawah dipusatkan, **69,45px bagian akhir
+reader masih terlihat** (sekitar dua baris). Ini lebih ketat daripada saat pengaturan berada di atas
+input, tetapi masih memberi umpan balik visual dan merupakan trade-off posisi yang dipilih user.
+Panel tetap satu instance; buka → mode fokus → keluar menghasilkan panel connected/visible dan
+`aria-expanded=true`; tutup/buka ulang berhasil.
+
+Pada mobile 390px, panel berada 24px setelah tombol disclosure, visible, satu instance, dan tanpa
+horizontal overflow. Tidak ada perubahan logic TTS/reader pada perubahan posisi ini.
 
 ## Retest final portal pengaturan — 1 Desember 2026
 

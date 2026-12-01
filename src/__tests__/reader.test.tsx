@@ -160,7 +160,7 @@ describe("tata letak Sandbox", () => {
     expect(container.querySelector("fieldset.grid")).not.toBeNull();
   });
 
-  it("menempatkan input di kiri atas saat tertutup dan pengaturan sebelum input saat terbuka", () => {
+  it("menempatkan disclosure setelah input dan panel setelah disclosure pada desktop serta mobile", () => {
     const { container } = render(<Sandbox />);
     const preview = screen.getByRole("region", { name: "Pratinjau baca" });
     const input = screen.getByRole("region", { name: "Pilih materi" });
@@ -169,22 +169,24 @@ describe("tata letak Sandbox", () => {
 
     expect(leftColumn?.className).toContain("md:col-start-1");
     expect(leftColumn?.className).toContain("md:row-start-1");
-    expect(leftColumn?.firstElementChild?.childElementCount).toBe(0);
-    expect(leftColumn?.lastElementChild).toBe(input);
+    expect(leftColumn?.firstElementChild).toBe(input);
+    expect(leftColumn?.children[1]).toBe(disclosure);
+    expect(leftColumn?.lastElementChild?.childElementCount).toBe(0);
     expect(preview.className).toContain("md:col-start-2");
     expect(preview.className).toContain("md:row-start-1");
     expect(preview.className).not.toContain("row-end-3");
-    expect(disclosure.closest("[aria-label='Pratinjau baca']")).toBe(preview);
-    expect(preview.compareDocumentPosition(disclosure)).toBe(Node.DOCUMENT_POSITION_CONTAINED_BY | Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(preview.compareDocumentPosition(input)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(disclosure.closest("[aria-label='Pratinjau baca']")).toBeNull();
+    expect(disclosure.compareDocumentPosition(input)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    expect(input.compareDocumentPosition(disclosure)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(preview.querySelector("h2")?.textContent).toBe("Pratinjau baca");
 
     disclosure.focus();
     fireEvent.click(disclosure);
     expect(screen.getAllByRole("button", { name: "Sesuaikan tampilan" })).toHaveLength(1);
     expect(screen.getAllByRole("region", { name: "Pengaturan manual" })).toHaveLength(1);
     expect(document.querySelectorAll("#pengaturan-tampilan")).toHaveLength(1);
-    expect(leftColumn?.firstElementChild?.firstElementChild?.id).toBe("pengaturan-tampilan");
-    expect(leftColumn?.lastElementChild).toBe(input);
+    expect(leftColumn?.children[2]?.firstElementChild?.id).toBe("pengaturan-tampilan");
+    expect(disclosure.compareDocumentPosition(document.getElementById("pengaturan-tampilan")!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(document.activeElement).toBe(disclosure);
     expect(screen.getAllByRole("heading", { level: 1, name: "BinarAksara" })).toHaveLength(1);
     expect(container.querySelector("header svg[aria-hidden='true']")).not.toBeNull();
@@ -227,7 +229,8 @@ describe("tata letak Sandbox", () => {
     const mobilePanel = document.getElementById("pengaturan-tampilan");
     expect(document.querySelectorAll("#pengaturan-tampilan")).toHaveLength(1);
     expect(mobilePanel?.parentElement).not.toBe(desktopTarget);
-    expect(mobilePanel?.parentElement?.className).toContain("mb-6");
+    expect(mobilePanel?.parentElement?.className).toContain("empty:hidden");
+    expect(screen.getByRole("button", { name: "Sesuaikan tampilan" }).compareDocumentPosition(mobilePanel!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     desktop = true;
     await act(async () => onChange?.());

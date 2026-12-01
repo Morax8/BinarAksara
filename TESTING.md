@@ -77,6 +77,25 @@ Assertion regresi utama gagal pada source sebelum perbaikan dan lulus setelah pe
 | Aset SVG bawaan kecil | Tidak berdampak material pada ukuran/demo; tidak dihapus |
 | Kualitas soal untuk materi arbitrer | Heuristik keyword; perlu tinjauan pengguna, bukan klaim pemahaman semantik |
 
+## Perbaikan ruang kosong dan kerapatan pratinjau — 1 Desember 2026
+
+Audit dilakukan pada static export melalui HTTP dengan Chrome 158. `settingsOpen` awal tetap `false`. Grid tidak lagi memakai `row-end-3`: saat tertutup InputPanel dan pratinjau sama-sama mulai di row pertama; saat terbuka panel berada sebelum InputPanel. Disclosure berada di header pratinjau. Satu state dan satu instance `ManualSettings` dipindahkan melalui portal responsif: pada mobile panel langsung setelah disclosure, pada desktop di kolom kiri. Hanya satu `#pengaturan-tampilan` dan satu disclosure yang ada.
+
+| Skenario | Hasil aktual |
+| --- | --- |
+| 1920×1080 tertutup | Input x=416/y=329; pratinjau x=917,33/y=329; paragraf pertama y=778,67–798,67, terlihat penuh 20 px; overflow 0 |
+| 1280×800 tertutup | Input x=96/y=329; pratinjau x=597,33/y=329; paragraf pertama y=778,67–798,67, terlihat penuh 20 px; overflow 0 |
+| 1280×800 terbuka | Reader tidak berpindah; paragraf pertama tetap terlihat penuh; panel tunggal berada sebelum InputPanel |
+| 1280×800 sampai Spasi kata | Fokus tetap di `#setting-wordSpacing`; nilai 0,02 em dan computed `word-spacing` 0,36 px; reader top=−36,20/bottom=737,83 sehingga **737,83 px terlihat**; paragraf terlihat penuh |
+| Mobile 390 px tertutup/terbuka | Overflow 0; panel terbuka mulai y=461, hanya 12 px setelah disclosure bottom=449; satu panel/disclosure |
+| Low Vision | Profil aktif `lowVision`; overflow 0 pada mobile dan desktop; pengaturan tetap dapat digunakan |
+| Emulasi zoom CSS 200% | Viewport efektif 640×400, panel terbuka dan overflow 0 |
+| Mode fokus | Satu kolom; section x=224/lebar=832; InputPanel/pengaturan/disclosure tidak ada; overflow 0; keluar mengembalikan fokus ke **Mode fokus** |
+
+Font, ruler, dan reset diperiksa pada static page: pilihan Lexend aktif, ruler dapat dicentang, reset mengembalikan `system`. Semua tombol/link/select yang terlihat dalam pemeriksaan memiliki tinggi minimum 44 px. Tidak ada page error. Screenshot hanya disimpan di luar repo pada `/tmp/binaraksara-layout-1920.png`, `/tmp/binaraksara-layout-1280-word.png`, `/tmp/binaraksara-layout-mobile-closed.png`, `/tmp/binaraksara-layout-mobile-open.png`, `/tmp/binaraksara-layout-mobile-lowvision.png`, `/tmp/binaraksara-layout-zoom200.png`, dan `/tmp/binaraksara-layout-focus.png`. Audio TTS, screen reader, perangkat fisik, dan zoom browser aktual tidak diverifikasi pada pass ini.
+
+Gate final: **93 passed, 1 todo**; typecheck, lint, dan static build bersih. Tidak ada dependency baru.
+
 ## Perbaikan tiga temuan QA — 29 November 2026
 
 ### Diagnosis dan TTS
@@ -116,6 +135,20 @@ Audit dilakukan pada static build melalui HTTP dengan Chrome 158 pada 1280×800.
 Fokus tetap pada `#setting-wordSpacing`; computed `word-spacing` reader berubah menjadi 0,36 px pada Teks utuh dan 0,72 px pada Kartu sesuai nilai preferensi masing-masing. Pengaturan kini mendahului InputPanel dalam DOM dan desktop; urutan mobile 390 px adalah Pratinjau → Pengaturan → Input dengan overflow 0 px. Low Vision dan emulasi zoom CSS 200% juga menghasilkan overflow 0 px.
 
 Mode fokus Kartu: container max-w-4xl berada di x=192 dengan lebar 896 px termasuk padding; computed grid hanya **satu kolom 832 px**. Section pratinjau x=224, lebar 832 px, tanpa `md:col-start`/row placement; reader x=224, lebar 630,70 px, top=65 px, bottom=628,66 px pada posisi scroll pengujian. Overflow 0 px. Header aplikasi, InputPanel, pengaturan, kuis, dan kontrol non-fokus tidak ada di DOM. Keluar mode fokus mengembalikan fokus ke tombol **Mode fokus**. Screenshot disimpan di luar repo pada `/tmp/binaraksara-focus-corrected.png`.
+
+## Retest final portal pengaturan — 1 Desember 2026
+
+Bug target detached setelah mode fokus telah diperbaiki. Gate independen: **95 passed, 1 todo**;
+typecheck, lint, static build, dan `git diff --check` bersih.
+
+Browser static lokal membuktikan alur pengaturan terbuka → Kartu → Mode fokus → keluar menghasilkan
+`aria-expanded=true` dengan tepat satu panel yang `isConnected` dan visible. Panel dapat ditutup
+(`aria-expanded=false`, panel hilang) dan dibuka kembali dengan benar. Resize ke 390px memindahkan
+portal ke container mobile, lalu kembali ke 1280px memindahkannya ke container desktop; pada kedua
+keadaan tetap satu panel, visible, dan tanpa horizontal overflow.
+
+Tidak ada perubahan lanjutan pada TTS/header. Verifikasi ini adalah bukti DOM/layout, bukan retest
+audio manusia.
 
 ## Retest independen orchestrator Prompt 8 — 1 Desember 2026
 

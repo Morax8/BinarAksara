@@ -18,7 +18,7 @@ export default function BeforeAfterToggle({ module, rulerEnabled = false, lineHe
 
   return (
     <div>
-      <div role="radiogroup" aria-label="Perbandingan tampilan" className="mb-5 flex flex-wrap gap-3">
+      <div role="radiogroup" aria-label="Perbandingan tampilan" className="mb-3 flex flex-wrap gap-2">
         {(["original", "adaptive"] as const).map((option) => (
           <label key={option} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 border-[var(--ba-border-ui)] px-4 py-2 has-checked:border-[var(--ba-accent)]">
             <input

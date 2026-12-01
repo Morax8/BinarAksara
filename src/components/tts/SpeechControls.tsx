@@ -26,7 +26,7 @@ export default function SpeechControls({
   onRateChange,
 }: SpeechControlsProps) {
   return (
-    <section aria-label="Kontrol text-to-speech" className="mb-5 rounded-xl border border-[var(--ba-border)] bg-[var(--ba-surface)] p-4 text-base">
+    <section aria-label="Kontrol text-to-speech" className="mb-3 rounded-xl border border-[var(--ba-border)] bg-[var(--ba-surface)] p-4 text-base">
       <div className="flex flex-wrap gap-3">
         {status === "playing" ? (
           <button type="button" onClick={onPause} disabled={!availability.supported} className={buttonClass}>Jeda</button>

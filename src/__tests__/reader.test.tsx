@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import BeforeAfterToggle from "@/components/sandbox/BeforeAfterToggle";
 import Sandbox from "@/components/sandbox/Sandbox";
@@ -15,7 +15,10 @@ const testModule = buildModule(
   "Materi Uji",
 )!;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 describe("CardReader", () => {
   it("menavigasi maju dan mundur serta memperbarui status kartu", () => {
@@ -157,20 +160,80 @@ describe("tata letak Sandbox", () => {
     expect(container.querySelector("fieldset.grid")).not.toBeNull();
   });
 
-  it("menempatkan pengaturan sebelum input pada DOM dan desktop dengan urutan mobile yang logis", () => {
+  it("menempatkan input di kiri atas saat tertutup dan pengaturan sebelum input saat terbuka", () => {
     const { container } = render(<Sandbox />);
     const preview = screen.getByRole("region", { name: "Pratinjau baca" });
     const input = screen.getByRole("region", { name: "Pilih materi" });
     const disclosure = screen.getByRole("button", { name: "Sesuaikan tampilan" });
+    const leftColumn = input.parentElement;
 
-    expect(disclosure.parentElement?.className).toContain("md:row-start-1");
-    expect(disclosure.parentElement?.className).toContain("order-2");
-    expect(input.parentElement?.className).toContain("md:row-start-2");
-    expect(input.parentElement?.className).toContain("order-3");
-    expect(disclosure.compareDocumentPosition(input)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(preview.compareDocumentPosition(disclosure)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(leftColumn?.className).toContain("md:col-start-1");
+    expect(leftColumn?.className).toContain("md:row-start-1");
+    expect(leftColumn?.firstElementChild?.childElementCount).toBe(0);
+    expect(leftColumn?.lastElementChild).toBe(input);
+    expect(preview.className).toContain("md:col-start-2");
+    expect(preview.className).toContain("md:row-start-1");
+    expect(preview.className).not.toContain("row-end-3");
+    expect(disclosure.closest("[aria-label='Pratinjau baca']")).toBe(preview);
+    expect(preview.compareDocumentPosition(disclosure)).toBe(Node.DOCUMENT_POSITION_CONTAINED_BY | Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(preview.compareDocumentPosition(input)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    disclosure.focus();
+    fireEvent.click(disclosure);
+    expect(screen.getAllByRole("button", { name: "Sesuaikan tampilan" })).toHaveLength(1);
+    expect(screen.getAllByRole("region", { name: "Pengaturan manual" })).toHaveLength(1);
+    expect(document.querySelectorAll("#pengaturan-tampilan")).toHaveLength(1);
+    expect(leftColumn?.firstElementChild?.firstElementChild?.id).toBe("pengaturan-tampilan");
+    expect(leftColumn?.lastElementChild).toBe(input);
+    expect(document.activeElement).toBe(disclosure);
     expect(screen.getAllByRole("heading", { level: 1, name: "BinarAksara" })).toHaveLength(1);
     expect(container.querySelector("header svg[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("memasang kembali satu panel pada container baru setelah keluar mode fokus", () => {
+    render(<Sandbox />);
+    const disclosure = screen.getByRole("button", { name: "Sesuaikan tampilan" });
+    fireEvent.click(disclosure);
+    const oldTarget = document.getElementById("pengaturan-tampilan")?.parentElement;
+
+    fireEvent.click(screen.getByRole("radio", { name: "Kartu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mode fokus" }));
+    expect(document.getElementById("pengaturan-tampilan")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Kembali ke tampilan lengkap" }));
+    expect(disclosure.getAttribute("aria-expanded")).toBe("true");
+    const panels = document.querySelectorAll("#pengaturan-tampilan");
+    expect(panels).toHaveLength(1);
+    expect(panels[0].isConnected).toBe(true);
+    expect(panels[0].parentElement).not.toBe(oldTarget);
+    expect(oldTarget?.isConnected).toBe(false);
+  });
+
+  it("memindahkan satu panel saat media query mobile dan desktop berubah", async () => {
+    let desktop = true;
+    let onChange: (() => void) | undefined;
+    const media = {
+      get matches() { return desktop; },
+      addEventListener: (_type: string, listener: () => void) => { onChange = listener; },
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal("matchMedia", vi.fn(() => media));
+    render(<Sandbox />);
+    fireEvent.click(screen.getByRole("button", { name: "Sesuaikan tampilan" }));
+    const desktopTarget = document.getElementById("pengaturan-tampilan")?.parentElement;
+
+    desktop = false;
+    await act(async () => onChange?.());
+    const mobilePanel = document.getElementById("pengaturan-tampilan");
+    expect(document.querySelectorAll("#pengaturan-tampilan")).toHaveLength(1);
+    expect(mobilePanel?.parentElement).not.toBe(desktopTarget);
+    expect(mobilePanel?.parentElement?.className).toContain("mb-6");
+
+    desktop = true;
+    await act(async () => onChange?.());
+    expect(document.querySelectorAll("#pengaturan-tampilan")).toHaveLength(1);
+    expect(document.getElementById("pengaturan-tampilan")?.parentElement).toBe(desktopTarget);
+    vi.unstubAllGlobals();
   });
 
   it("menerapkan slider spasi kata langsung pada reader", async () => {
